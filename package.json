@@ -1,0 +1,30 @@
+{
+  "name": "personal-bench",
+  "version": "0.2.0",
+  "private": true,
+  "description": "PersonalBench — 以自拟课题评测 AI 模型 + harness 组合的静态前端原型",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "build:preview": "tsc -b && vite build --mode draft-preview",
+    "preview": "vite preview --port 4318",
+    "preview:draft": "pnpm run build:preview && vite preview --outDir dist-preview --port 4317",
+    "typecheck": "tsc -b"
+  },
+  "dependencies": {
+    "lucide-react": "^0.475.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.9",
+    "@types/node": "^22.13.5",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "@vitejs/plugin-react": "^4.3.4",
+    "tailwindcss": "^4.0.9",
+    "typescript": "~5.7.3",
+    "vite": "^6.2.0"
+  }
+}

@@ -1,0 +1,103 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --bg-canvas: #f6f5f1;
+  --bg-rail: #fbfaf7;
+  --bg-surface: #ffffff;
+  --bg-subtle: #efeee9;
+  --bg-hover: #f3f2ed;
+  --border-hairline: #e2e0d8;
+  --border-card: #dcdad1;
+  --border-strong: #cbc8be;
+  --ink-primary: #141413;
+  --ink-secondary: #45443f;
+  --ink-muted: #66645d;
+  --accent-primary: #1d4ed8;
+  --accent-soft: #eff4ff;
+  --pass-ink: #0f6338;
+  --pass-bg: #eaf6ef;
+  --pass-border: #b7e1c8;
+  --fail-ink: #b42318;
+  --fail-bg: #fef2f2;
+  --fail-border: #f7c7c3;
+  --draft-ink: #854d0e;
+  --draft-bg: #fef9ec;
+  --draft-border: #f0d399;
+
+  --font-sans: 'IBM Plex Sans', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei UI',
+    system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, 'Cascadia Code', Menlo,
+    Monaco, Consolas, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+  line-height: 1.65;
+  font-family: var(--font-sans);
+  color: var(--ink-primary);
+  background-color: var(--bg-canvas);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  overflow-x: clip;
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Carbon drafting dot background for media frames & empty slates */
+.bg-drafting-grid {
+  background-color: #f8f7f3;
+  background-image: radial-gradient(#d8d5ca 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+
+/* Clean scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d1cfc6;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #aba89d;
+}
+
+/* Accessible focus outlines */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+details > summary::-webkit-details-marker {
+  display: none;
+}
