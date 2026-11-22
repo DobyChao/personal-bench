@@ -1,11 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import {
   BookOpen,
+  Github,
   LayoutDashboard,
   Menu,
   Search,
   X,
 } from 'lucide-react';
+import { SITE_REPO_URL } from '../../config/site';
 import { filterTopicsByQuery, getTopicReleases } from '../../data/selectors';
 import { buildHashHref, type RouteState } from '../../hooks/useHashRouter';
 import type { ContentBundle } from '../../types/content';
@@ -47,14 +49,14 @@ export const AppShell: React.FC<AppShellProps> = ({
   const sidebarContent = (
     <div className="flex h-full flex-col bg-[#fbfaf7] border-r border-[#e2e0d8]">
       {/* Brand Header */}
-      <div className="px-5 py-5 border-b border-[#e5e3db]">
+      <div className="px-5 py-5 border-b border-[#e5e3db] flex items-center justify-between gap-2">
         <a
           href={buildHashHref({ page: 'home' })}
           onClick={(e) => {
             e.preventDefault();
             closeAndNavigate({ page: 'home' });
           }}
-          className="flex items-center justify-between gap-2 group"
+          className="flex items-center gap-2 group min-w-0"
         >
           <div className="flex items-center gap-3 min-w-0">
             <div className="h-8 w-8 rounded-md bg-[#141413] text-[#f7f7f5] flex items-center justify-center font-mono-tabular text-xs font-bold tracking-tighter relative shrink-0">
@@ -70,6 +72,16 @@ export const AppShell: React.FC<AppShellProps> = ({
               </div>
             </div>
           </div>
+        </a>
+        <a
+          href={SITE_REPO_URL}
+          target="_blank"
+          rel="noreferrer noopener"
+          aria-label="GitHub 仓库"
+          title="GitHub 仓库"
+          className="h-8 w-8 rounded-md border border-[#dcdad1] bg-white flex items-center justify-center text-[#57554e] hover:text-[#141413] hover:border-[#c9c6bb] transition-colors shrink-0"
+        >
+          <Github className="h-4 w-4" />
         </a>
       </div>
 
