@@ -77,9 +77,25 @@ export interface TimelineBeatsBlock extends BriefBlockScope {
 
 export type BriefBlock = CalloutBlock | MediaPairBlock | TimelineBeatsBlock;
 
+export type TopicKind = 'benchmark' | 'solutions' | 'collaboration';
+
+export interface PipelineStep {
+  role: string;
+  actor: string;
+  handoff?: string;
+}
+
+export interface SolutionTradeoffs {
+  pros?: string[];
+  cons?: string[];
+  bestFor?: string;
+}
+
 export interface Topic {
   id: string;
   title: string;
+  /** 课题呈现形态：默认 benchmark（模型横评），也支持 collaboration（多模型协作）与 solutions（多种解法）。 */
+  kind?: TopicKind;
   brief?: string;
   subtitle?: string;
   version?: string;
@@ -99,6 +115,12 @@ export interface Topic {
   protocol: string[];
   undetermined?: string[];
   tracks: TopicTrack[];
+  /** 仅本地工作台模式存在：区分来自公开内容仓还是本地工作区私有课题。 */
+  source?: 'public' | 'local';
+  /** 仅本地工作台模式存在：标记为内置结构演示课题（绝不进入公开构建与导出包）。 */
+  isDemo?: boolean;
+  /** 仅本地工作台模式存在：当前是否位于内容仓 publish.json 公开白名单内。 */
+  inPublishWhitelist?: boolean;
 }
 
 export interface ScoringSet {
@@ -190,12 +212,22 @@ export interface LinkArtifact extends ArtifactNote {
   src: string;
 }
 
+export interface LivePreviewArtifact extends ArtifactNote {
+  type: 'live-preview';
+  label: string;
+  src: string;
+  poster?: string;
+  viewports?: Array<'desktop' | 'mobile'>;
+  caption?: string;
+}
+
 export type RunArtifact =
   | ImageArtifact
   | ImageSequenceArtifact
   | VideoArtifact
   | CodeLogArtifact
-  | LinkArtifact;
+  | LinkArtifact
+  | LivePreviewArtifact;
 
 export interface RunDisplayOnly {
   costUsd: number | string | null;
@@ -221,6 +253,13 @@ export interface EvalRun {
   rawProcessPublic: boolean;
   artifacts: RunArtifact[];
   scores: RunScoreEntry[];
+  /** 可选：解法路线名称与核心思路（多解法/协作课题适用）。 */
+  approach?: string;
+  approachSummary?: string;
+  /** 可选：方案优缺点与适用场景（不强行打百分制时用于对照分析）。 */
+  tradeoffs?: SolutionTradeoffs;
+  /** 可选：多模型 / 多角色协作链路步骤。 */
+  pipeline?: PipelineStep[];
 }
 
 export interface Release {
@@ -238,10 +277,21 @@ export interface Release {
   knownDiscrepancies?: string[];
 }
 
+export interface WorkbenchMeta {
+  enabled: boolean;
+  workspaceDir: string;
+  exportDir: string;
+  publicTopicIds: string[];
+  localTopicIds: string[];
+  publishTopics: string[];
+}
+
 export interface ContentBundle {
   preview: boolean;
   generatedAt: string;
   sourceLabel: string;
   topics: Topic[];
   releases: Release[];
+  /** 仅本地开发/工作台模式存在；公开构建（pnpm run build）不包含此字段。 */
+  workbench?: WorkbenchMeta;
 }

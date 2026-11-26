@@ -1,0 +1,85 @@
+{
+  "id": "L01",
+  "kind": "benchmark",
+  "title": "示例横评课题名称",
+  "brief": "一句话说明本题考察的核心交付能力。",
+  "subject": "模型 + Harness 组合",
+  "trackAxis": "单轮 S 档",
+  "summary": "详细说明课题背景、输入材料与期望交付结果。",
+  "coreGoals": [
+    "完成核心功能交付并可直接运行或打开核验。",
+    "桌面端与 390px 手机端均零横向溢出。"
+  ],
+  "rankingRules": [
+    "先核验 P0 门槛，再按 100 分公开细则由评委独立打分排序；多套评委不自动求均值。"
+  ],
+  "materials": [
+    {
+      "name": "sample-input.json",
+      "usage": "各受试组合的统一输入材料",
+      "note": "本地材料"
+    }
+  ],
+  "selfEvalSteps": [
+    {
+      "title": "准备隔离工作区",
+      "detail": "为每个受试组合建立独立目录或 Git Worktree。"
+    },
+    {
+      "title": "投喂 S 档初始 Prompt",
+      "detail": "复制下方 Prompt，确保不夹带额外提示。"
+    },
+    {
+      "title": "采集作品并核验 P0",
+      "detail": "保存截图、录屏或静态网页构建产物，记录耗时与环境（未知写 null）。"
+    }
+  ],
+  "sharedP0": [
+    "交付物可独立运行或打开，无阻断性错误。",
+    "390px 手机视口零整页横向溢出。"
+  ],
+  "sharedP1": [
+    "关键边界与空态处理完整。"
+  ],
+  "doNot": [
+    "禁止硬编码假数据冒充真实功能，禁止伪造评测成绩。"
+  ],
+  "sharedDimensions": [
+    {
+      "id": "delivery",
+      "label": "核心功能完成度",
+      "max": 40,
+      "rule": "按题面要求完成主要功能且边界稳定。"
+    },
+    {
+      "id": "craft",
+      "label": "交互与视觉品质",
+      "max": 35,
+      "rule": "信息层次清晰、操作顺手、窄屏可读。"
+    },
+    {
+      "id": "engineering",
+      "label": "工程与可接手性",
+      "max": 25,
+      "rule": "结构清晰、无冗余依赖、易于本地复测。"
+    }
+  ],
+  "displayOnlyMetrics": [
+    "耗时",
+    "花费（USD）",
+    "用户追问轮次"
+  ],
+  "protocol": [
+    "同题单档内可比；缺失模型、推理档或运行环境时填 null（展示「未记录」）。"
+  ],
+  "tracks": [
+    {
+      "id": "S",
+      "label": "S · 单轮自由交付",
+      "shortLabel": "单轮 S",
+      "budget": "1 轮初始 Prompt",
+      "description": "仅提供初始 Prompt，评测端到端一次交付质量。",
+      "prompt": "在此填写投喂给各受试组合的完整初始 Prompt。"
+    }
+  ]
+}

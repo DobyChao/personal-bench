@@ -1,0 +1,70 @@
+{
+  "id": "c01-s-20261126",
+  "topicId": "C01",
+  "trackId": "S",
+  "status": "draft",
+  "date": "2026-11-26",
+  "title": "C01-S 多模型协作链路记录",
+  "shortConclusion": "一句话总结不同协作编排与单模型基线的关键差异。",
+  "primarySetId": null,
+  "rawProcessPublic": true,
+  "scoringSets": [],
+  "runs": [
+    {
+      "id": "relay-3step",
+      "combo": "三角色接力 · 规划 → 编码 → 审校",
+      "harness": null,
+      "model": null,
+      "reasoningTier": null,
+      "runEnvironment": null,
+      "p0": "PASS",
+      "statusReason": null,
+      "p0FailedItems": [],
+      "failureTags": [],
+      "approach": "三角色串行接力",
+      "approachSummary": "先定契约再编码，最后由独立审校角色查漏补丁。",
+      "pipeline": [
+        {
+          "role": "1. 架构规划",
+          "actor": "规划角色（如实填写模型名或写未记录）",
+          "handoff": "输出状态机与接口契约"
+        },
+        {
+          "role": "2. 核心实现",
+          "actor": "编码角色",
+          "handoff": "按契约提交可运行代码"
+        },
+        {
+          "role": "3. 审校修补",
+          "actor": "审查角色",
+          "handoff": "检查边界与窄屏溢出并修复"
+        }
+      ],
+      "tradeoffs": {
+        "pros": [
+          "边界细节在交付前即可被审查节点拦住"
+        ],
+        "cons": [
+          "总耗时高于单模型直出"
+        ],
+        "bestFor": "细节要求高、跨多文件联动的复杂任务"
+      },
+      "displayOnly": {
+        "costUsd": null,
+        "timeImpl": null,
+        "userRounds": 1,
+        "askedUser": false
+      },
+      "rawProcessPublic": true,
+      "artifacts": [
+        {
+          "type": "live-preview",
+          "label": "可交互成品预览",
+          "src": "/local-artifacts/C01/relay-3step/index.html",
+          "viewports": ["desktop", "mobile"]
+        }
+      ],
+      "scores": []
+    }
+  ]
+}

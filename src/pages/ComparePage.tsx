@@ -17,6 +17,7 @@ interface ComparePageProps {
   a?: string;
   b?: string;
   setId?: string;
+  mode?: 'blind' | 'curtain' | 'live';
   onNavigate: (
     next: RouteState,
     options?: { replace?: boolean; preserveScroll?: boolean }
@@ -30,6 +31,7 @@ export const ComparePage: React.FC<ComparePageProps> = ({
   a,
   b,
   setId,
+  mode,
   onNavigate,
 }) => {
   const topic =
@@ -106,6 +108,10 @@ export const ComparePage: React.FC<ComparePageProps> = ({
         runA={runA}
         runB={runB}
         standalone
+        initialBlind={mode === 'blind'}
+        initialViewMode={
+          mode === 'curtain' ? 'curtain' : mode === 'live' ? 'live' : 'side-by-side'
+        }
         onChangePair={(nextA, nextB) =>
           onNavigate(
             {

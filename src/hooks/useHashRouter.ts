@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
-export type TopicTab = 'results' | 'guide';
+export type TopicTab = 'works' | 'scores' | 'guide';
+export type CompareInitialMode = 'blind' | 'curtain' | 'live';
 
 export type RouteState =
   | { page: 'home' }
@@ -20,6 +21,7 @@ export type RouteState =
       a?: string;
       b?: string;
       setId?: string;
+      mode?: CompareInitialMode;
     }
   | {
       page: 'result';
@@ -48,6 +50,9 @@ export function parseHashRoute(hash: string): RouteState {
     const view = parts[2];
 
     if (view === 'compare') {
+      const m = params.get('mode');
+      const mode: CompareInitialMode | undefined =
+        m === 'blind' || m === 'curtain' || m === 'live' ? m : undefined;
       return {
         page: 'compare',
         topicId,
@@ -55,6 +60,7 @@ export function parseHashRoute(hash: string): RouteState {
         a: params.get('a') ?? undefined,
         b: params.get('b') ?? undefined,
         setId: params.get('set') ?? undefined,
+        mode,
       };
     }
 
@@ -69,11 +75,19 @@ export function parseHashRoute(hash: string): RouteState {
     }
 
     const tabParam = params.get('tab');
+    let tab: TopicTab | undefined;
+    if (tabParam === 'works' || tabParam === 'scores' || tabParam === 'guide') {
+      tab = tabParam;
+    } else if (tabParam === 'results') {
+      // 兼容旧深链 ?tab=results
+      tab = 'scores';
+    }
+
     return {
       page: 'topic',
       topicId,
       trackId: params.get('track') ?? undefined,
-      tab: tabParam === 'guide' || tabParam === 'results' ? tabParam : undefined,
+      tab,
       setId: params.get('set') ?? undefined,
       runId: params.get('run') ?? undefined,
     };
@@ -107,6 +121,7 @@ export function buildHashHref(route: RouteState): string {
       if (route.a) p.set('a', route.a);
       if (route.b) p.set('b', route.b);
       if (route.setId) p.set('set', route.setId);
+      if (route.mode) p.set('mode', route.mode);
       const qs = p.toString();
       return `#/topics/${encodeURIComponent(route.topicId)}/compare${qs ? `?${qs}` : ''}`;
     }

@@ -4,6 +4,14 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin, type ViteDevServer } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import {
+  attachLocalWorkbenchMiddleware,
+  readLocalReleases,
+  readLocalTopics,
+  readPublishWhitelist,
+  resolveLocalWorkspacePaths,
+} from './server/localWorkbench';
+import { buildDemoShowcaseData } from './server/demoShowcase';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -204,6 +212,26 @@ function sanitizeArtifacts(value: unknown): Record<string, unknown>[] {
       return [{ type, label, src, caption, hasSampleData, footnote }];
     }
 
+    if (type === 'live-preview') {
+      const src = sanitizeSrc(record.src ?? record.url);
+      if (!src) return [];
+      const rawViewports = Array.isArray(record.viewports)
+        ? record.viewports.filter((v): v is 'desktop' | 'mobile' => v === 'desktop' || v === 'mobile')
+        : [];
+      return [
+        {
+          type,
+          label,
+          src,
+          poster: sanitizeSrc(record.poster),
+          viewports: rawViewports.length > 0 ? rawViewports : undefined,
+          caption,
+          hasSampleData,
+          footnote,
+        },
+      ];
+    }
+
     if (type === 'video') {
       const src = sanitizeSrc(record.src ?? record.url);
       if (!src) return [];
@@ -258,19 +286,41 @@ function sanitizeArtifacts(value: unknown): Record<string, unknown>[] {
   });
 }
 
-function buildContentBundle(contentDir: string, includeDraft: boolean) {
+function buildContentBundle(
+  contentDir: string,
+  includeDraft: boolean,
+  enableWorkbench: boolean
+) {
   const topicsPath = path.resolve(contentDir, 'data', 'topics.json');
-  const topics = JSON.parse(fs.readFileSync(topicsPath, 'utf-8'));
+  const publicTopics = JSON.parse(fs.readFileSync(topicsPath, 'utf-8')) as Record<string, unknown>[];
 
   if (!includeDraft) {
     return {
       preview: false,
       generatedAt: '2026-11-22',
       sourceLabel: '内容仓 data/topics.json（公开构建，按 publish.json 白名单输出，不含草稿与虚构夹具）',
-      topics: filterPublishedTopics(topics, contentDir),
+      topics: filterPublishedTopics(publicTopics, contentDir),
       releases: [],
     };
   }
+
+  const publishTopics = readPublishWhitelist(contentDir);
+  const publishSet = new Set(publishTopics);
+  const localTopics = enableWorkbench ? readLocalTopics(contentDir) : [];
+  const mergedTopics = enableWorkbench
+    ? [
+        ...publicTopics.map((t) => ({
+          ...t,
+          source: 'public',
+          inPublishWhitelist: publishSet.has(String(t.id)),
+        })),
+        ...localTopics.map((t) => ({
+          ...t,
+          source: 'local',
+          inPublishWhitelist: publishSet.has(String(t.id)),
+        })),
+      ]
+    : publicTopics;
 
   const draftDisplay = loadDraftDisplay(contentDir);
   const draftPath = path.resolve(contentDir, 'data', 'draft', draftDisplay.draftFile);
@@ -289,7 +339,7 @@ function buildContentBundle(contentDir: string, includeDraft: boolean) {
       ? fs.existsSync(path.resolve(artifactsDir, imgFile))
       : false;
     const authoredArtifacts = sanitizeArtifacts(run.artifacts);
-    const synthesizedArtifacts = hasFile
+    const synthesizedArtifacts: Record<string, unknown>[] = hasFile
       ? [
           {
             type: 'image',
@@ -299,6 +349,21 @@ function buildContentBundle(contentDir: string, includeDraft: boolean) {
           },
         ]
       : [];
+
+    if (enableWorkbench) {
+      synthesizedArtifacts.push({
+        type: 'live-preview',
+        label: `${String(run.combo)} · 可交互活作品沙箱（本地演示）`,
+        src: `/live-demo/${encodeURIComponent(shortId)}.html`,
+        poster: hasFile ? `./artifacts/${imgFile}` : undefined,
+        viewports: ['desktop', 'mobile'],
+        caption: '可直接在沙箱内点击排序、切换分档并测试 1440px 桌面 / 390px 手机视口表现。',
+        hasSampleData: true,
+        footnote: '注：本地工作台演示活作品，仅用于体验沙箱试玩与对照交互，不进入公开构建。',
+      });
+    }
+
+    const baseArtifacts = authoredArtifacts.length > 0 ? authoredArtifacts : synthesizedArtifacts;
 
     return {
       id: shortId,
@@ -320,7 +385,7 @@ function buildContentBundle(contentDir: string, includeDraft: boolean) {
         note: run.display_only?.note ?? undefined,
       },
       rawProcessPublic: false,
-      artifacts: authoredArtifacts.length > 0 ? authoredArtifacts : synthesizedArtifacts,
+      artifacts: baseArtifacts,
       scores: (run.scoring ?? []).map((sc: Record<string, any>) => ({
         setId: sc.scoring_set_id,
         total: sc.total,
@@ -357,12 +422,34 @@ function buildContentBundle(contentDir: string, includeDraft: boolean) {
     knownDiscrepancies: draft.known_discrepancies ?? [],
   };
 
+  const localPaths = resolveLocalWorkspacePaths(contentDir);
+  const localReleases = enableWorkbench ? readLocalReleases(contentDir) : [];
+  const demoShowcase = enableWorkbench ? buildDemoShowcaseData() : { topics: [], releases: [] };
+  const allTopics = enableWorkbench ? [...mergedTopics, ...demoShowcase.topics] : mergedTopics;
+  const allReleases = enableWorkbench
+    ? [draftRelease, ...localReleases, ...demoShowcase.releases]
+    : [draftRelease];
+
   return {
     preview: true,
     generatedAt: '2026-11-22',
-    sourceLabel: `内容仓 data/topics.json + data/draft/${draftDisplay.draftFile}（本地原型预览）`,
-    topics,
-    releases: [draftRelease],
+    sourceLabel: enableWorkbench
+      ? `本地工作台模式：公开内容仓 + 本地工作区（${localTopics.length} 课题 / ${localReleases.length} 组本地结果 + ${demoShowcase.topics.length} 道结构示例）`
+      : `内容仓 data/topics.json + data/draft/${draftDisplay.draftFile}（本地原型预览）`,
+    topics: allTopics,
+    releases: allReleases,
+    ...(enableWorkbench
+      ? {
+          workbench: {
+            enabled: true,
+            workspaceDir: localPaths.workspaceRoot,
+            exportDir: localPaths.exportDir,
+            publicTopicIds: publicTopics.map((t) => String(t.id)),
+            localTopicIds: localTopics.map((t) => String(t.id)),
+            publishTopics,
+          },
+        }
+      : {}),
   };
 }
 
@@ -370,19 +457,26 @@ function personalBenchDataPlugin(
   rootDir: string,
   contentDir: string,
   includeDraft: boolean,
-  outDirName: string
+  enableWorkbench: boolean,
+  outDirName: string,
+  isBuild: boolean
 ): Plugin {
   const previewArtifactsDir = path.resolve(contentDir, 'data', 'preview-artifacts');
   const contentDataDir = path.resolve(contentDir, 'data');
+  const localPaths = resolveLocalWorkspacePaths(contentDir);
 
   const attachMiddleware = (middlewares: ViteDevServer['middlewares']) => {
+    if (enableWorkbench) {
+      attachLocalWorkbenchMiddleware(middlewares, contentDir);
+    }
+
     middlewares.use((req, res, next) => {
       if (!req.url) return next();
       const cleanUrl = decodeURIComponent(req.url.split('?')[0]);
 
       if (cleanUrl === '/data/content.json') {
         try {
-          const payload = buildContentBundle(contentDir, includeDraft);
+          const payload = buildContentBundle(contentDir, includeDraft, enableWorkbench);
           res.setHeader('Content-Type', 'application/json; charset=utf-8');
           res.setHeader('Cache-Control', 'no-store');
           res.end(JSON.stringify(payload, null, 2));
@@ -420,8 +514,15 @@ function personalBenchDataPlugin(
       assertContentDir(contentDir);
       attachMiddleware(server.middlewares);
       server.watcher.add(contentDataDir);
+      if (enableWorkbench) {
+        server.watcher.add(localPaths.workspaceRoot);
+      }
       const reloadIfData = (changed: string) => {
-        if (path.resolve(changed).startsWith(contentDataDir)) {
+        const resolved = path.resolve(changed);
+        if (
+          resolved.startsWith(contentDataDir) ||
+          (enableWorkbench && resolved.startsWith(localPaths.workspaceRoot))
+        ) {
           server.ws.send({ type: 'full-reload', path: '*' });
         }
       };
@@ -430,13 +531,14 @@ function personalBenchDataPlugin(
       server.watcher.on('unlink', reloadIfData);
     },
     closeBundle() {
+      if (!isBuild) return;
       assertContentDir(contentDir);
       const targetOutDir = path.resolve(rootDir, outDirName);
       if (!fs.existsSync(targetOutDir)) return;
 
       const outDataDir = path.join(targetOutDir, 'data');
       fs.mkdirSync(outDataDir, { recursive: true });
-      const payload = buildContentBundle(contentDir, includeDraft);
+      const payload = buildContentBundle(contentDir, includeDraft, false);
       fs.writeFileSync(
         path.join(outDataDir, 'content.json'),
         JSON.stringify(payload, null, 2),
@@ -460,9 +562,11 @@ function personalBenchDataPlugin(
 }
 
 export default defineConfig(({ command, mode }) => {
-  // Dev server defaults to draft-preview; production build defaults to clean public build unless --mode draft-preview
+  // Dev server defaults to draft-preview + local workbench; production build defaults to clean public build
+  const isBuild = command === 'build';
   const includeDraft =
     mode === 'draft-preview' || (command === 'serve' && mode !== 'public');
+  const enableWorkbench = command === 'serve' && mode !== 'public';
   const outDirName = mode === 'draft-preview' ? 'dist-preview' : 'dist';
   const contentDir = resolveContentDir();
 
@@ -475,7 +579,7 @@ export default defineConfig(({ command, mode }) => {
     plugins: [
       react(),
       tailwindcss(),
-      personalBenchDataPlugin(__dirname, contentDir, includeDraft, outDirName),
+      personalBenchDataPlugin(__dirname, contentDir, includeDraft, enableWorkbench, outDirName, isBuild),
     ],
     server: {
       port: 4317,

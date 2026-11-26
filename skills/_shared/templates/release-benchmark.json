@@ -1,0 +1,42 @@
+{
+  "id": "l01-s-20261126",
+  "topicId": "L01",
+  "trackId": "S",
+  "status": "draft",
+  "date": "2026-11-26",
+  "title": "L01-S 本地评测记录（草稿）",
+  "shortConclusion": "一句话总结本次各组交付的主要差异（待补评委打分前可先仅记录作品）。",
+  "primarySetId": null,
+  "rawProcessPublic": false,
+  "scoringSets": [],
+  "runs": [
+    {
+      "id": "run-a",
+      "combo": "组合 A 名称",
+      "harness": null,
+      "model": null,
+      "reasoningTier": null,
+      "runEnvironment": null,
+      "p0": "PASS",
+      "statusReason": null,
+      "p0FailedItems": [],
+      "failureTags": [],
+      "displayOnly": {
+        "costUsd": null,
+        "timeImpl": null,
+        "userRounds": 1,
+        "askedUser": false
+      },
+      "rawProcessPublic": false,
+      "artifacts": [
+        {
+          "type": "image",
+          "label": "桌面端主界面截图",
+          "src": "/local-artifacts/L01/run-a/desktop.png",
+          "caption": "请替换为实际截图说明"
+        }
+      ],
+      "scores": []
+    }
+  ]
+}

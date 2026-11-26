@@ -1,10 +1,20 @@
-import React, { useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, ExternalLink, Maximize2 } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  Maximize2,
+  Monitor,
+  Play,
+  RotateCcw,
+  Smartphone,
+} from 'lucide-react';
 import type {
   CodeLogArtifact,
   ImageArtifact,
   ImageSequenceArtifact,
   LinkArtifact,
+  LivePreviewArtifact,
   RunArtifact,
   VideoArtifact,
 } from '../../types/content';
@@ -16,6 +26,13 @@ import {
   isDisplayableSrc,
   sampleNote,
 } from './mediaChrome';
+
+export interface ArtifactSyncOptions {
+  sequenceIndex?: number;
+  onSequenceIndexChange?: (index: number) => void;
+  videoSync?: { action: 'play' | 'pause' | 'seek'; time: number; seq: number };
+  onVideoSync?: (action: 'play' | 'pause' | 'seek', time: number) => void;
+}
 
 function parseTimestamp(at: string): number | null {
   const trimmed = at.trim();
@@ -123,14 +140,23 @@ const ImageSequenceView: React.FC<{
   artifact: ImageSequenceArtifact;
   subjectLabel: string;
   compact: boolean;
-}> = ({ artifact, subjectLabel, compact }) => {
+  sync?: ArtifactSyncOptions;
+}> = ({ artifact, subjectLabel, compact, sync }) => {
   const frames = artifact.frames ?? [];
-  const [index, setIndex] = useState(0);
+  const [localIndex, setLocalIndex] = useState(0);
   const [loadError, setLoadError] = useState(false);
   const [open, setOpen] = useState(false);
-  const safeIndex = frames.length === 0 ? 0 : Math.min(index, frames.length - 1);
+  const effectiveIndex =
+    typeof sync?.sequenceIndex === 'number' ? sync.sequenceIndex : localIndex;
+  const safeIndex = frames.length === 0 ? 0 : Math.min(effectiveIndex, frames.length - 1);
   const frame = frames[safeIndex];
   const note = sampleNote(artifact.hasSampleData, artifact.footnote);
+
+  const setFrameIndex = (nextIndex: number) => {
+    setLoadError(false);
+    setLocalIndex(nextIndex);
+    sync?.onSequenceIndexChange?.(nextIndex);
+  };
 
   if (!frame) {
     return (
@@ -147,13 +173,9 @@ const ImageSequenceView: React.FC<{
   const caption = frame.caption ?? frame.label;
 
   const step = (delta: number) => {
-    setLoadError(false);
-    setIndex((current) => {
-      const next = current + delta;
-      if (next < 0) return frames.length - 1;
-      if (next >= frames.length) return 0;
-      return next;
-    });
+    const next = safeIndex + delta;
+    const wrapped = next < 0 ? frames.length - 1 : next >= frames.length ? 0 : next;
+    setFrameIndex(wrapped);
   };
 
   return (
@@ -201,10 +223,7 @@ const ImageSequenceView: React.FC<{
                 key={`${item.src}-${itemIndex}`}
                 type="button"
                 aria-pressed={selected}
-                onClick={() => {
-                  setLoadError(false);
-                  setIndex(itemIndex);
-                }}
+                onClick={() => setFrameIndex(itemIndex)}
                 className={`max-w-full cursor-pointer rounded border px-2 py-1 text-left text-xs ${
                   selected
                     ? 'border-[#141413] bg-[#141413] text-white'
@@ -252,12 +271,33 @@ const VideoArtifactView: React.FC<{
   artifact: VideoArtifact;
   subjectLabel: string;
   compact: boolean;
-}> = ({ artifact, subjectLabel, compact }) => {
+  sync?: ArtifactSyncOptions;
+}> = ({ artifact, subjectLabel, compact, sync }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const applyingSyncRef = useRef(false);
   const [loadError, setLoadError] = useState(false);
   const note = sampleNote(artifact.hasSampleData, artifact.footnote);
   const stamps = artifact.timestamps ?? [];
   const srcOk = isDisplayableSrc(artifact.src);
+
+  useEffect(() => {
+    const signal = sync?.videoSync;
+    const video = videoRef.current;
+    if (!signal || !video) return;
+    applyingSyncRef.current = true;
+    if (Math.abs(video.currentTime - signal.time) > 0.25) {
+      video.currentTime = signal.time;
+    }
+    if (signal.action === 'play') {
+      void video.play().catch(() => undefined);
+    } else if (signal.action === 'pause') {
+      video.pause();
+    }
+    const timer = window.setTimeout(() => {
+      applyingSyncRef.current = false;
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [sync?.videoSync]);
 
   if (!srcOk || loadError) {
     return (
@@ -280,6 +320,18 @@ const VideoArtifactView: React.FC<{
           preload="metadata"
           poster={isDisplayableSrc(artifact.poster) ? artifact.poster : undefined}
           onError={() => setLoadError(true)}
+          onPlay={() => {
+            if (applyingSyncRef.current || !videoRef.current) return;
+            sync?.onVideoSync?.('play', videoRef.current.currentTime);
+          }}
+          onPause={() => {
+            if (applyingSyncRef.current || !videoRef.current) return;
+            sync?.onVideoSync?.('pause', videoRef.current.currentTime);
+          }}
+          onSeeked={() => {
+            if (applyingSyncRef.current || !videoRef.current) return;
+            sync?.onVideoSync?.('seek', videoRef.current.currentTime);
+          }}
           className={`w-full bg-black ${compact ? 'max-h-[220px]' : 'max-h-[440px]'}`}
         >
           <source src={artifact.src} />
@@ -303,6 +355,7 @@ const VideoArtifactView: React.FC<{
                     if (seconds === null || !videoRef.current) return;
                     videoRef.current.currentTime = seconds;
                     void videoRef.current.play().catch(() => undefined);
+                    sync?.onVideoSync?.('play', seconds);
                   }}
                   className="max-w-full cursor-pointer rounded border border-[#dcdad1] bg-white px-2 py-1 text-left text-xs text-[#33322e] hover:bg-[#f3f2ed] disabled:cursor-default"
                 >
@@ -406,11 +459,208 @@ const LinkArtifactView: React.FC<{
   );
 };
 
+const LivePreviewArtifactView: React.FC<{
+  artifact: LivePreviewArtifact;
+  subjectLabel: string;
+  compact: boolean;
+}> = ({ artifact, subjectLabel, compact }) => {
+  const allowedViewports =
+    artifact.viewports && artifact.viewports.length > 0
+      ? artifact.viewports
+      : (['desktop', 'mobile'] as Array<'desktop' | 'mobile'>);
+  const [launched, setLaunched] = useState(false);
+  const [viewport, setViewport] = useState<'desktop' | 'mobile'>(allowedViewports[0]);
+  const [openFullscreen, setOpenFullscreen] = useState(false);
+  const note = sampleNote(artifact.hasSampleData, artifact.footnote);
+  const srcOk = isDisplayableSrc(artifact.src);
+  const posterOk = isDisplayableSrc(artifact.poster);
+
+  if (!srcOk) {
+    return (
+      <EmptyArtifact
+        subjectLabel={subjectLabel}
+        compact={compact}
+        detail={artifact.label}
+        message="活作品沙箱入口不可用"
+      />
+    );
+  }
+
+  return (
+    <>
+      <ArtifactShell
+        label={artifact.label}
+        badge="LIVE"
+        actions={
+          <>
+            {launched && allowedViewports.length > 1 && (
+              <div className="inline-flex items-center rounded border border-[#dcdad1] bg-white p-0.5">
+                {allowedViewports.includes('desktop') && (
+                  <button
+                    type="button"
+                    onClick={() => setViewport('desktop')}
+                    aria-pressed={viewport === 'desktop'}
+                    className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-semibold cursor-pointer ${
+                      viewport === 'desktop'
+                        ? 'bg-[#141413] text-white'
+                        : 'text-[#45443f] hover:text-[#141413]'
+                    }`}
+                  >
+                    <Monitor className="h-3 w-3" />
+                    <span>桌面</span>
+                  </button>
+                )}
+                {allowedViewports.includes('mobile') && (
+                  <button
+                    type="button"
+                    onClick={() => setViewport('mobile')}
+                    aria-pressed={viewport === 'mobile'}
+                    className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-semibold cursor-pointer ${
+                      viewport === 'mobile'
+                        ? 'bg-[#141413] text-white'
+                        : 'text-[#45443f] hover:text-[#141413]'
+                    }`}
+                  >
+                    <Smartphone className="h-3 w-3" />
+                    <span>390px</span>
+                  </button>
+                )}
+              </div>
+            )}
+            {launched && (
+              <button
+                type="button"
+                onClick={() => setLaunched(false)}
+                className="inline-flex cursor-pointer items-center gap-1 rounded border border-[#dcdad1] bg-white px-2 py-1 text-xs font-medium text-[#45443f] hover:bg-[#efeee9]"
+                title="收起为封面"
+              >
+                <RotateCcw className="h-3 w-3" />
+                <span className="hidden sm:inline">收起</span>
+              </button>
+            )}
+            <ZoomButton
+              label={`全屏交互试玩 ${subjectLabel}`}
+              onClick={() => {
+                setLaunched(true);
+                setOpenFullscreen(true);
+              }}
+            />
+          </>
+        }
+        footer={<ArtifactFootnote text={note} />}
+      >
+        {!launched ? (
+          <div className="relative flex flex-col items-center justify-center bg-[#f2f1ec] p-2.5 sm:p-3">
+            {posterOk ? (
+              <img
+                src={artifact.poster}
+                alt={artifact.label}
+                className={`w-full rounded border border-[#dfddd4] bg-white object-contain object-top opacity-85 ${
+                  compact ? 'aspect-[16/10]' : 'aspect-[16/10] max-h-[420px]'
+                }`}
+              />
+            ) : (
+              <div
+                className={`w-full rounded border border-dashed border-[#cbc8be] bg-drafting-grid ${
+                  compact ? 'h-44' : 'h-60'
+                }`}
+              />
+            )}
+            <div className="absolute inset-0 flex items-center justify-center bg-[#141413]/25 p-4">
+              <button
+                type="button"
+                onClick={() => setLaunched(true)}
+                className="inline-flex items-center gap-2 rounded-md border border-[#141413] bg-[#141413] px-4 py-2.5 text-sm font-semibold text-white shadow-lg hover:bg-[#2b2b28] cursor-pointer"
+              >
+                <Play className="h-4 w-4 fill-current" />
+                <span>启动可交互活作品试玩</span>
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex justify-center bg-[#ebe9e2] p-2.5 sm:p-3 overflow-hidden">
+            <div
+              className={`bg-white rounded border border-[#cbc8be] shadow-sm overflow-hidden transition-[width] duration-200 ${
+                viewport === 'mobile' ? 'w-full max-w-[390px]' : 'w-full'
+              }`}
+            >
+              <iframe
+                src={artifact.src}
+                title={artifact.label}
+                sandbox="allow-scripts allow-forms"
+                className={`block w-full border-0 bg-white ${
+                  compact ? 'h-[320px]' : 'h-[420px]'
+                }`}
+              />
+            </div>
+          </div>
+        )}
+        {artifact.caption && (
+          <p className="border-t border-[#eae8e1] px-3.5 py-2 text-xs leading-relaxed text-[#57554e]">
+            {artifact.caption}
+          </p>
+        )}
+      </ArtifactShell>
+
+      <MediaLightbox
+        open={openFullscreen}
+        label={`${artifact.label}（${viewport === 'mobile' ? '390px 手机视口' : '桌面视口'}）`}
+        note={note}
+        onClose={() => setOpenFullscreen(false)}
+      >
+        <div className="flex w-full flex-col items-center gap-3">
+          {allowedViewports.length > 1 && (
+            <div className="inline-flex items-center gap-1 rounded border border-[#45443f] bg-[#262624] p-1">
+              <button
+                type="button"
+                onClick={() => setViewport('desktop')}
+                className={`inline-flex items-center gap-1.5 rounded px-3 py-1 text-xs font-semibold cursor-pointer ${
+                  viewport === 'desktop'
+                    ? 'bg-white text-[#141413]'
+                    : 'text-[#d6d3c9] hover:text-white'
+                }`}
+              >
+                <Monitor className="h-3.5 w-3.5" />
+                桌面视口
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewport('mobile')}
+                className={`inline-flex items-center gap-1.5 rounded px-3 py-1 text-xs font-semibold cursor-pointer ${
+                  viewport === 'mobile'
+                    ? 'bg-white text-[#141413]'
+                    : 'text-[#d6d3c9] hover:text-white'
+                }`}
+              >
+                <Smartphone className="h-3.5 w-3.5" />
+                390px 手机视口
+              </button>
+            </div>
+          )}
+          <div
+            className={`overflow-hidden rounded border border-[#45443f] bg-white ${
+              viewport === 'mobile' ? 'w-full max-w-[390px]' : 'w-full'
+            }`}
+          >
+            <iframe
+              src={artifact.src}
+              title={`${artifact.label} 全屏沙箱`}
+              sandbox="allow-scripts allow-forms"
+              className="block h-[74dvh] w-full border-0 bg-white"
+            />
+          </div>
+        </div>
+      </MediaLightbox>
+    </>
+  );
+};
+
 export const ArtifactFrame: React.FC<{
   artifact?: RunArtifact;
   subjectLabel: string;
   compact?: boolean;
-}> = ({ artifact, subjectLabel, compact = false }) => {
+  sync?: ArtifactSyncOptions;
+}> = ({ artifact, subjectLabel, compact = false, sync }) => {
   const kind = artifact?.type as string | undefined;
   const view = artifact;
 
@@ -423,14 +673,34 @@ export const ArtifactFrame: React.FC<{
       return <ImageArtifactView artifact={view as ImageArtifact} subjectLabel={subjectLabel} compact={compact} />;
     case 'image-sequence':
       return (
-        <ImageSequenceView artifact={view as ImageSequenceArtifact} subjectLabel={subjectLabel} compact={compact} />
+        <ImageSequenceView
+          artifact={view as ImageSequenceArtifact}
+          subjectLabel={subjectLabel}
+          compact={compact}
+          sync={sync}
+        />
       );
     case 'video':
-      return <VideoArtifactView artifact={view as VideoArtifact} subjectLabel={subjectLabel} compact={compact} />;
+      return (
+        <VideoArtifactView
+          artifact={view as VideoArtifact}
+          subjectLabel={subjectLabel}
+          compact={compact}
+          sync={sync}
+        />
+      );
     case 'code-log':
       return <CodeLogView artifact={view as CodeLogArtifact} subjectLabel={subjectLabel} compact={compact} />;
     case 'link':
       return <LinkArtifactView artifact={view as LinkArtifact} subjectLabel={subjectLabel} compact={compact} />;
+    case 'live-preview':
+      return (
+        <LivePreviewArtifactView
+          artifact={view as LivePreviewArtifact}
+          subjectLabel={subjectLabel}
+          compact={compact}
+        />
+      );
     default:
       return (
         <EmptyArtifact

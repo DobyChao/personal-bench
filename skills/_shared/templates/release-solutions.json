@@ -1,0 +1,53 @@
+{
+  "id": "s01-s-20261126",
+  "topicId": "S01",
+  "trackId": "S",
+  "status": "draft",
+  "date": "2026-11-26",
+  "title": "S01-S 多种工程解法档案",
+  "shortConclusion": "一句话说明各技术路线的核心取舍与适用边界。",
+  "primarySetId": null,
+  "rawProcessPublic": true,
+  "scoringSets": [],
+  "runs": [
+    {
+      "id": "solution-a",
+      "combo": "方案 A · 核心思路名称",
+      "harness": null,
+      "model": null,
+      "reasoningTier": null,
+      "runEnvironment": null,
+      "p0": "PASS",
+      "statusReason": null,
+      "p0FailedItems": [],
+      "failureTags": [],
+      "approach": "核心技术路线短标签",
+      "approachSummary": "一句话概括该解法的工作原理。",
+      "tradeoffs": {
+        "pros": [
+          "优点 1"
+        ],
+        "cons": [
+          "局限或代价 1"
+        ],
+        "bestFor": "最推荐使用该方案的典型场景"
+      },
+      "displayOnly": {
+        "costUsd": null,
+        "timeImpl": null,
+        "userRounds": null,
+        "askedUser": null
+      },
+      "rawProcessPublic": true,
+      "artifacts": [
+        {
+          "type": "live-preview",
+          "label": "方案 A 交互预览",
+          "src": "/local-artifacts/S01/solution-a/index.html",
+          "viewports": ["desktop", "mobile"]
+        }
+      ],
+      "scores": []
+    }
+  ]
+}

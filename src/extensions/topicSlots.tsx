@@ -1,6 +1,12 @@
 import React from 'react';
-import { ArtifactFrame } from '../components/artifacts/ArtifactFrame';
+import { ArtifactFrame, type ArtifactSyncOptions } from '../components/artifacts/ArtifactFrame';
 import { BriefBlocks, briefBlocksForTrack } from '../components/blocks/BriefBlocks';
+import {
+  E01CoverArt,
+  E02CoverArt,
+  E03CoverArt,
+  GenericCoverArt,
+} from '../components/catalog/coverArt';
 import type { EvalRun, Release, RunArtifact, Topic, TopicTrack } from '../types/content';
 
 export interface TopicBriefSlotProps {
@@ -20,17 +26,36 @@ export interface RunArtifactSlotProps {
   compact?: boolean;
 }
 
+export interface CatalogCoverSlotProps {
+  topic: Topic;
+}
+
 export interface TopicSlotSpec {
   TopicBriefSlot?: React.FC<TopicBriefSlotProps>;
   ReleaseExtraSlot?: React.FC<ReleaseExtraSlotProps>;
   RunArtifactSlot?: React.FC<RunArtifactSlotProps>;
+  CatalogCoverSlot?: React.FC<CatalogCoverSlotProps>;
 }
 
 /**
  * 第三层注册表。未登记的课题回退到第二层 JSON 积木。
- * 这里只放题面、榜单旁注、单份作品框，不重写导航、榜单或对照外壳。
+ * 这里只放题面、榜单旁注、单份作品框和题库封面插画，不重写导航、榜单或对照外壳。
  */
-export const topicSlots: Record<string, TopicSlotSpec> = {};
+export const topicSlots: Record<string, TopicSlotSpec> = {
+  E01: { CatalogCoverSlot: E01CoverArt },
+  E02: { CatalogCoverSlot: E02CoverArt },
+  E03: { CatalogCoverSlot: E03CoverArt },
+};
+
+/** 题库页封面插画。未登记的课题回退到通用图纸，课题身份只靠编号。 */
+export function CatalogCoverRegion({ topic }: CatalogCoverSlotProps) {
+  const Slot = topicSlots[topic.id]?.CatalogCoverSlot;
+  return (
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[1]">
+      {Slot ? <Slot topic={topic} /> : <GenericCoverArt />}
+    </div>
+  );
+}
 
 export function TopicBriefRegion({ topic, track }: TopicBriefSlotProps) {
   const Slot = topicSlots[topic.id]?.TopicBriefSlot;
@@ -62,8 +87,18 @@ export function ReleaseExtraRegion({ topic, track, release }: ReleaseExtraSlotPr
   );
 }
 
-function artifactsForScope(artifacts: RunArtifact[], scope: 'primary' | 'all'): RunArtifact[] {
-  if (scope === 'primary') return artifacts.slice(0, 1);
+function artifactsForScope(
+  artifacts: RunArtifact[],
+  scope: 'primary' | 'all',
+  preferredType?: RunArtifact['type']
+): RunArtifact[] {
+  if (scope === 'primary') {
+    if (preferredType) {
+      const matched = artifacts.find((item) => item.type === preferredType);
+      if (matched) return [matched];
+    }
+    return artifacts.slice(0, 1);
+  }
   return artifacts;
 }
 
@@ -74,6 +109,8 @@ export function RunArtifactRegion({
   subjectLabel,
   compact = false,
   scope = 'all',
+  preferredType,
+  sync,
 }: {
   topicId: string;
   run: EvalRun;
@@ -81,6 +118,8 @@ export function RunArtifactRegion({
   subjectLabel: string;
   compact?: boolean;
   scope?: 'primary' | 'all';
+  preferredType?: RunArtifact['type'];
+  sync?: ArtifactSyncOptions;
 }) {
   const Slot = topicSlots[topicId]?.RunArtifactSlot;
   if (Slot) {
@@ -91,7 +130,7 @@ export function RunArtifactRegion({
     );
   }
 
-  const items = artifactsForScope(run.artifacts ?? [], scope);
+  const items = artifactsForScope(run.artifacts ?? [], scope, preferredType);
   if (items.length === 0) {
     return <ArtifactFrame subjectLabel={subjectLabel} compact={compact} />;
   }
@@ -100,10 +139,11 @@ export function RunArtifactRegion({
     <div className="min-w-0 max-w-full space-y-3">
       {items.map((artifact, index) => (
         <ArtifactFrame
-          key={`${artifact.type}-${artifact.label}-${index}`}
+          key={`${run.id}-${artifact.type}-${artifact.label}-${index}`}
           artifact={artifact}
           subjectLabel={subjectLabel}
           compact={compact}
+          sync={sync}
         />
       ))}
     </div>

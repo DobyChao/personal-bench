@@ -11,6 +11,7 @@ import {
   getSubjectSwatch,
   getZeroOrFailReason,
 } from '../config/palette';
+import { getTopicKindMeta, resolveTopicKind } from '../config/topicKinds';
 import {
   getRankedRuns,
   getTopicReleases,
@@ -89,6 +90,10 @@ export const HomePage: React.FC<HomePageProps> = ({ bundle, onNavigate }) => {
             const { activeSet, isPrimaryDesignated } =
               resolveActiveScoringSet(release);
             const ranked = getRankedRuns(release, activeSet?.id);
+            const topicKind = resolveTopicKind(topic.kind);
+            const kindMeta = getTopicKindMeta(topic.kind);
+            const isNonScoredMode =
+              release.scoringSets.length === 0 && topicKind !== 'benchmark';
 
             const spotlightRun =
               ranked.find(
@@ -107,10 +112,16 @@ export const HomePage: React.FC<HomePageProps> = ({ bundle, onNavigate }) => {
                       <span className="rounded bg-[#141413] px-2.5 py-0.5 font-mono-tabular text-xs font-bold text-white">
                         {topic.id}-{track.id}
                       </span>
-                      <ReleaseStateBadge
-                        status={release.status}
-                        primaryDesignated={isPrimaryDesignated}
-                      />
+                      {topic.isDemo ? (
+                        <span className="rounded border border-[#f5d08a] bg-[#fef9ec] px-2 py-0.5 text-xs font-semibold text-[#92400e]">
+                          {kindMeta.label} · 结构示例
+                        </span>
+                      ) : (
+                        <ReleaseStateBadge
+                          status={release.status}
+                          primaryDesignated={isPrimaryDesignated}
+                        />
+                      )}
                       <time
                         dateTime={release.date}
                         className="font-mono-tabular text-[13px] text-[#66645d]"
@@ -198,7 +209,7 @@ export const HomePage: React.FC<HomePageProps> = ({ bundle, onNavigate }) => {
                       }}
                       className="inline-flex items-center gap-1.5 rounded-md border border-[#141413] bg-[#141413] px-3.5 py-2 text-[13.5px] font-semibold text-white hover:bg-[#2b2b28]"
                     >
-                      查看完整榜单
+                      {isNonScoredMode ? `查看${kindMeta.worksLabel}` : '查看完整榜单'}
                       <ArrowRight className="h-4 w-4" />
                     </a>
                   </div>
@@ -208,7 +219,9 @@ export const HomePage: React.FC<HomePageProps> = ({ bundle, onNavigate }) => {
                 <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] divide-y lg:divide-y-0 lg:divide-x divide-[#eae8e1]">
                   <div className="p-5 sm:p-6 min-w-0">
                     <div className="mb-3 text-sm font-semibold text-[#33322e]">
-                      同题小榜单（{topic.id}-{track.id}）
+                      {isNonScoredMode
+                        ? `${kindMeta.label}一览（${topic.id}-${track.id}）`
+                        : `同题小榜单（${topic.id}-${track.id}）`}
                     </div>
 
                     <div className="rounded-md border border-[#e5e3db] divide-y divide-[#eae8e1] overflow-hidden">
@@ -243,19 +256,21 @@ export const HomePage: React.FC<HomePageProps> = ({ bundle, onNavigate }) => {
                           >
                             <div className="min-w-0 space-y-1">
                               <div className="flex items-center gap-3 min-w-0">
-                                <RankBadge rank={officialRank} />
+                                {!isNonScoredMode && <RankBadge rank={officialRank} />}
                                 <span
                                   className="h-2.5 w-2.5 rounded-[3px] shrink-0"
                                   style={{ backgroundColor: swatch.solid }}
                                 />
                                 <div className="flex items-baseline gap-2 flex-wrap min-w-0">
                                   <span className="text-[15px] font-semibold text-[#141413] truncate">
-                                    {identity.primaryTitle}
+                                    {isNonScoredMode ? run.combo : identity.primaryTitle}
                                   </span>
-                                  <span className="text-[13px] text-[#66645d] truncate">
-                                    {identity.harnessLabel}
-                                    {!run.model ? ' · 模型未记录' : ''}
-                                  </span>
+                                  {!isNonScoredMode && (
+                                    <span className="text-[13px] text-[#66645d] truncate">
+                                      {identity.harnessLabel}
+                                      {!run.model ? ' · 模型未记录' : ''}
+                                    </span>
+                                  )}
                                 </div>
                               </div>
                               {failOrZeroReason && (
@@ -281,6 +296,12 @@ export const HomePage: React.FC<HomePageProps> = ({ bundle, onNavigate }) => {
                               {hasTotal ? (
                                 <span className="font-mono-tabular text-lg font-bold text-[#141413] w-9 text-right">
                                   {scoreEntry.total}
+                                </span>
+                              ) : isNonScoredMode ? (
+                                <span className="rounded border border-[#dcdad1] bg-[#f6f5f1] px-2 py-0.5 font-mono-tabular text-xs font-semibold text-[#141413]">
+                                  {run.pipeline?.length
+                                    ? `${run.pipeline.length} 步协作`
+                                    : run.approach ?? kindMeta.shortLabel}
                                 </span>
                               ) : (
                                 <span className="text-xs text-[#78756b]">

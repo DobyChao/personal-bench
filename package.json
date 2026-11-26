@@ -6,10 +6,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "studio": "vite",
     "build": "tsc -b && vite build",
     "build:preview": "tsc -b && vite build --mode draft-preview",
     "preview": "vite preview --port 4318",
     "preview:draft": "pnpm run build:preview && vite preview --outDir dist-preview --port 4317",
+    "validate": "node scripts/pb-validate.mjs",
+    "changelog:add": "node scripts/append-changelog.mjs",
     "typecheck": "tsc -b"
   },
   "dependencies": {

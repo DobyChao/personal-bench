@@ -2,6 +2,8 @@ import React, { useEffect } from 'react';
 import {
   CheckSquare,
   ExternalLink,
+  GitMerge,
+  Layers,
   PlusSquare,
   Scale,
   X,
@@ -12,6 +14,7 @@ import {
   getSubjectSwatch,
   getZeroOrFailReason,
 } from '../../config/palette';
+import { getTopicKindMeta, resolveTopicKind } from '../../config/topicKinds';
 import type {
   EvalRun,
   Release,
@@ -59,6 +62,9 @@ export const RunDetailBody: React.FC<{
 }> = ({ topic, track, run, release, activeSetId, defaultExpandBreakdown = false }) => {
   const swatch = getSubjectSwatch(run.id);
   const { primaryTitle } = getRunIdentity(run);
+  const topicKind = resolveTopicKind(topic.kind);
+  const kindMeta = getTopicKindMeta(topic.kind);
+  const hasScoring = release.scoringSets.length > 0 || run.scores.length > 0;
   const primarySet =
     release.scoringSets.find((s) => s.id === (activeSetId ?? release.primarySetId)) ??
     release.scoringSets[0];
@@ -74,20 +80,30 @@ export const RunDetailBody: React.FC<{
 
   return (
     <div className="space-y-7 min-w-0">
-      {/* 1. Short Conclusion & Score Summary Card */}
+      {/* 1. Short Conclusion & Score / Approach Summary Card */}
       <div className="rounded-lg border border-[#dcdad1] bg-white p-5 space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#efeee9] pb-3.5">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2 flex-wrap">
               <StatusBadge status={run.p0} size="md" />
-              <ReleaseStateBadge
-                status={release.status}
-                primaryDesignated={Boolean(release.primarySetId)}
-              />
+              {topic.isDemo ? (
+                <span className="inline-flex items-center rounded border border-[#f5d08a] bg-[#fef9ec] px-2 py-0.5 text-xs font-semibold text-[#92400e]">
+                  {kindMeta.label} · 虚构演示
+                </span>
+              ) : (
+                <ReleaseStateBadge
+                  status={release.status}
+                  primaryDesignated={Boolean(release.primarySetId)}
+                />
+              )}
             </div>
-            {primarySet && (
+            {primarySet ? (
               <div className="text-[13px] text-[#66645d]">
                 评委：{primarySet.judge} · {release.date}
+              </div>
+            ) : (
+              <div className="text-[13px] text-[#66645d]">
+                {kindMeta.label}档案 · {release.date}
               </div>
             )}
           </div>
@@ -100,6 +116,12 @@ export const RunDetailBody: React.FC<{
                 </span>
                 <span className="text-sm text-[#66645d]">/ 100</span>
               </>
+            ) : !hasScoring && topicKind !== 'benchmark' ? (
+              <span className="rounded border border-[#dcdad1] bg-[#f6f5f1] px-2.5 py-1 font-sans text-xs font-semibold text-[#141413]">
+                {run.pipeline?.length
+                  ? `${run.pipeline.length} 步协作链路`
+                  : run.approach ?? kindMeta.label}
+              </span>
             ) : (
               <span className="font-sans text-sm text-[#78756b]">未出结果</span>
             )}
@@ -113,9 +135,9 @@ export const RunDetailBody: React.FC<{
           </div>
         )}
 
-        {primaryScore?.headline && (
+        {(primaryScore?.headline || run.approachSummary) && (
           <p className="text-[15.5px] font-medium text-[#141413] leading-relaxed">
-            {primaryScore.headline}
+            {primaryScore?.headline ?? run.approachSummary}
           </p>
         )}
 
@@ -141,10 +163,78 @@ export const RunDetailBody: React.FC<{
         />
       </section>
 
+      {/* 2b. Multi-model Collaboration Pipeline */}
+      {run.pipeline && run.pipeline.length > 0 && (
+        <section className="space-y-3">
+          <h4 className="text-sm font-bold text-[#141413] flex items-center gap-1.5">
+            <GitMerge className="h-4 w-4 text-[#57554e]" />
+            <span>多模型协作链路（{run.pipeline.length} 步）</span>
+          </h4>
+          <ol className="space-y-2">
+            {run.pipeline.map((step, idx) => (
+              <li
+                key={`${step.role}-${idx}`}
+                className="rounded-lg border border-[#dcdad1] bg-white px-4 py-3 space-y-1"
+              >
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <span className="text-sm font-bold text-[#141413]">{step.role}</span>
+                  <span className="rounded bg-[#f3f2ed] px-2 py-0.5 font-mono-tabular text-xs font-medium text-[#45443f]">
+                    {step.actor}
+                  </span>
+                </div>
+                {step.handoff && (
+                  <p className="text-[13px] text-[#57554e] leading-relaxed">
+                    交接产物：{step.handoff}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      {/* 2c. Solution Tradeoffs */}
+      {run.tradeoffs && (
+        <section className="space-y-3">
+          <h4 className="text-sm font-bold text-[#141413] flex items-center gap-1.5">
+            <Layers className="h-4 w-4 text-[#57554e]" />
+            <span>方案取舍与适用场景</span>
+          </h4>
+          <div className="rounded-lg border border-[#dcdad1] bg-white divide-y divide-[#efeee9]">
+            {run.tradeoffs.pros && run.tradeoffs.pros.length > 0 && (
+              <div className="px-4 py-3 space-y-1">
+                <div className="text-xs font-bold text-[#0f6338]">优势亮点</div>
+                <ul className="space-y-1 text-[13.5px] text-[#33322e]">
+                  {run.tradeoffs.pros.map((p, i) => (
+                    <li key={i}>• {p}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {run.tradeoffs.cons && run.tradeoffs.cons.length > 0 && (
+              <div className="px-4 py-3 space-y-1">
+                <div className="text-xs font-bold text-[#57554e]">局限 / 代价</div>
+                <ul className="space-y-1 text-[13.5px] text-[#45443f]">
+                  {run.tradeoffs.cons.map((c, i) => (
+                    <li key={i}>• {c}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {run.tradeoffs.bestFor && (
+              <div className="px-4 py-3 bg-[#f8f7f3] text-[13.5px] text-[#141413]">
+                <span className="font-bold">最适合场景：</span>
+                {run.tradeoffs.bestFor}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
       {/* 3. Runtime Metadata (A08) */}
       <section className="space-y-3">
         <h4 className="text-sm font-bold text-[#141413]">
-          受试模型与运行环境
+          {topicKind === 'benchmark' ? '受试模型与运行环境' : '参与者与运行环境'}
         </h4>
         <RuntimeMetadataGrid run={run} columns={4} />
         {run.modelSourceNote && (
@@ -154,7 +244,8 @@ export const RunDetailBody: React.FC<{
         )}
       </section>
 
-      {/* 4. Scoring Sets Breakdown */}
+      {/* 4. Scoring Sets Breakdown (only when scoring sets exist) */}
+      {hasScoring && (
       <section className="space-y-3.5">
         <h4 className="text-sm font-bold text-[#141413]">
           分项得分与公开评语
@@ -252,6 +343,7 @@ export const RunDetailBody: React.FC<{
           );
         })}
       </section>
+      )}
 
       {/* 5. Observational Telemetry & Process Visibility */}
       <section className="space-y-3">
@@ -302,6 +394,7 @@ interface RunDetailDrawerProps {
   isCompared: boolean;
   onToggleCompare: (runId: string) => void;
   onOpenStandalone: (run: EvalRun) => void;
+  onJumpToScores?: () => void;
   onClose: () => void;
 }
 
@@ -314,6 +407,7 @@ export const RunDetailDrawer: React.FC<RunDetailDrawerProps> = ({
   isCompared,
   onToggleCompare,
   onOpenStandalone,
+  onJumpToScores,
   onClose,
 }) => {
   useEffect(() => {
@@ -329,6 +423,9 @@ export const RunDetailDrawer: React.FC<RunDetailDrawerProps> = ({
 
   const swatch = getSubjectSwatch(run.id);
   const { primaryTitle, harnessLabel, comboCode } = getRunIdentity(run);
+  const kindMeta = getTopicKindMeta(topic.kind);
+  const isNonScoredMode =
+    release.scoringSets.length === 0 && resolveTopicKind(topic.kind) !== 'benchmark';
 
   return (
     <div className="fixed inset-0 z-40 flex justify-end">
@@ -360,15 +457,28 @@ export const RunDetailDrawer: React.FC<RunDetailDrawerProps> = ({
                 style={{ backgroundColor: swatch.solid }}
               />
               <h3 className="text-lg font-bold text-[#141413] tracking-tight">
-                {primaryTitle}
+                {isNonScoredMode ? run.combo : primaryTitle}
               </h3>
-              <span className="text-sm font-medium text-[#57554e]">
-                · {harnessLabel}
-              </span>
+              {!isNonScoredMode && (
+                <span className="text-sm font-medium text-[#57554e]">
+                  · {harnessLabel}
+                </span>
+              )}
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
+            {onJumpToScores && (
+              <button
+                type="button"
+                onClick={onJumpToScores}
+                className="inline-flex items-center gap-1 rounded-md border border-[#d1cfc6] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#141413] hover:bg-[#f3f2ed] cursor-pointer"
+              >
+                <Scale className="h-3.5 w-3.5" />
+                <span>去{kindMeta.analysisLabel}</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => onToggleCompare(run.id)}
