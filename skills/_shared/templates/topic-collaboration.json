@@ -1,7 +1,6 @@
 {
   "id": "C01",
-  "kind": "collaboration",
-  "title": "示例多模型协作课题名称",
+  "title": "示例协作编排课题名称",
   "brief": "一句话说明本课题如何通过多模型/多角色分工完成复杂交付。",
   "subject": "多模型 / 多 Agent 协作链路",
   "trackAxis": "协作编排模式",

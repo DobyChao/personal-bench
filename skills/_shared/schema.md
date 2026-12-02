@@ -1,6 +1,8 @@
 # PersonalBench 数据结构与红线规范（Shared Schema）
 
-本参考文档由 `skills/pb-*` 共享，定义本地工作区文件布局、三种课题形态的 JSON 字段契约，以及不可逾越的真实性与隐私红线。
+本参考文档由 `skills/pb-*` 共享，定义本地工作区文件布局、课题与解决方案的 JSON 字段契约，以及不可逾越的真实性与隐私红线。
+
+> 核心理念：**课题不锁死在某种单一形态**。同一课题下可自由混排单模型交付、不同技术路线解法与多模型协作链路；前端按每条交付实际填写的字段（`scores` / `pipeline` / `tradeoffs` / `artifacts`）自动组合呈现。
 
 ## 1. 本地工作区目录布局
 
@@ -21,26 +23,34 @@
 
 | 字段 | 必填 | 类型 | 说明 |
 | --- | --- | --- | --- |
-| `id` | 是 | `string` | 仅字母/数字/`-`/`_`，长度 1–32（如 `L01`、`MY-COLLAB-01`）；**严禁与公开内容仓 `data/topics.json` 重名** |
-| `title` | 是 | `string` | 课题名称 |
-| `kind` | 否 | `'benchmark' \| 'collaboration' \| 'solutions'` | 课题形态；省略时默认为 `'benchmark'`（模型横评） |
-| `brief` | 建议 | `string` | 题库卡片与页头的一句话摘要 |
+| `id` | 是 | `string` | 仅字母/数字/`-`/`_`，长度 1–32（如 `L01`、`Q01`）；**严禁与公开内容仓 `data/topics.json` 重名** |
+| `title` | 是 | `string` | 课题名称（建议 `<=12` 字） |
+| `tagline` | 建议 | `string` | 课题海报一句话标语（建议 `<=16` 字） |
+| `brief` | 建议 | `string` | 题库卡片的一句话摘要（建议 `<=40` 字） |
+| `highlights` | 建议 | `{ label, detail? }[]` | 3 个核心看点卡片（每项 `label <=10` 字，`detail <=22` 字） |
+| `quickSpec` | 可选 | `{ format?, duration?, deliverable? }` | 快题规格徽章（如 `单文件 index.html` / `<=15 min` / `1440px + 390px`） |
+| `cover` | 建议 | `string` | 蓝图封面 SVG 路径，推荐写 `"<topicId>.cover.svg"`（规范见 [`cover-spec.md`](cover-spec.md)） |
 | `subtitle` | 否 | `string` | 副标题说明 |
-| `subject` | 是 | `string` | 呈现对象（横评写「模型 + Harness 组合」，协作写「多模型 / 多 Agent 协作链路」，解法集写「同一问题的多种解法」） |
-| `trackAxis` | 是 | `string` | 分档划分依据（如「交互预算」「协作编排模式」「技术路线对比」） |
+| `subject` | 是 | `string` | 呈现对象说明（如「模型 + Harness 组合」「多模型协作与工程解法」等自由文案） |
+| `trackAxis` | 是 | `string` | 分档划分依据（如「交互预算」「难度档」「单档 S」） |
 | `summary` | 是 | `string` | 完整题面背景与交付目标 |
 | `coreGoals` | 是 | `string[]` | 核心交付目标清单 |
-| `rankingRules` | 是 | `string[]` | 排序或对照规则（协作/解法集应明确写出「不设百分制总分排名」） |
+| `rankingRules` | 是 | `string[]` | 对照或评分说明（若不设百分制总分，直接写明重点对照维度） |
 | `materials` | 是 | `{ name, usage, note? }[]` | 题目依赖的前置材料清单 |
 | `selfEvalSteps` | 是 | `{ title, detail }[]` | 访客可照做的复现步骤（建议 3–4 步） |
 | `sharedP0` | 建议 | `string[]` | 通用一票否决门槛（P0） |
 | `sharedP1` | 否 | `string[]` | 重要扣分项（P1） |
 | `doNot` | 是 | `string[]` | 明确禁止事项 |
-| `sharedDimensions` | 横评建议 | `{ id, label, max, rule, subItems? }[]` | 100 分公开评分维度（横评各 `max` 之和应为 `100`；协作/解法集可省略） |
+| `sharedDimensions` | 可选 | `{ id, label, max, rule, subItems? }[]` | 可选 100 分公开评分维度（填写时各 `max` 之和应为 `100`；不需要打分时可省略） |
 | `displayOnlyMetrics` | 是 | `string[]` | 仅展示不进总分的观测项（如耗时、花费、轮次） |
 | `protocol` | 是 | `string[]` | 公平性与记录口径 |
 | `briefBlocks` | 否 | `BriefBlock[]` | 可选题面积木：`callout` / `media-pair` / `timeline-beats` |
-| `tracks` | 是 | `TopicTrack[]` | 至少 1 个分档，每档必填 `id`、`label`、`description`、`prompt` |
+| `tracks` | 是 | `TopicTrack[]` | 至少 1 个分档，每档必填 `id`、`label`、`description`；`prompt` 仅在展示型课题可省略（见下） |
+
+**展示型课题**（2026-11-30 起）：分档**不带 `prompt`** 的课题是「解决方案呈现」型——只陈述问题、呈现解决方案，不向受试发放提示词，也不设门槛与百分制评分。约定：
+- 要么所有分档都不带 `prompt`，要么都带，不能混着来（校验器按此报错）；展示型课题建议只留 1 个分档，且不要再写 `sharedP0` / `sharedDimensions`（带了会提醒）。
+- 没有方案时如实写「暂无解决方案」，站点会显示这个空态；不要编造方案或用占位内容顶替。
+- `pb kit` / `pb run` 对展示型课题直接拒绝——没有提示词，代跑无从谈起。往里加方案用 `pb-add-run`（附 `approach` / `tradeoffs`），复盘用 `pb-judge-run`。
 
 ## 3. 结果发布 JSON（`releases/<topicId>-<trackId>.json`）
 
@@ -68,7 +78,8 @@
   - `statusReason`: `string | null`（凡 `p0 === 'FAIL'` 或总分为 `0` 时必填一句真实原因）
   - `p0FailedItems`: `string[]`、`failureTags`: `string[]`
 - 观测项 `displayOnly`（缺失一律写 `null`）：
-  - `{ costUsd: number | string | null, timeImpl: string | null, userRounds: number | null, askedUser: boolean | null, note?: string }`
+  - `{ costUsd: number | string | null, timeImpl: string | null, userRounds: number | null, agentTurns?: number | null, askedUser: boolean | null, note?: string }`
+  - `userRounds` 是**用户发出的消息条数**，harness 内部的工具循环不计入；CLI 返回的 `num_turns` 是内部循环数，应记在 `agentTurns`，不要写进 `userRounds`。
 - **多模型协作 / 多种解法专用扩展字段**（均为可选）：
   - `approach`: `string`（解法或编排短标签，如「三角色串行接力」「DOM 虚拟滚动」）
   - `approachSummary`: `string`（一句话核心思路）

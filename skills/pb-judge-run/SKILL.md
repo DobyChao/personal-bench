@@ -28,9 +28,9 @@ description: Add an independent judge scoring set (100-point rubric breakdown + 
    - 仅打算留作评委内部参考、不对外公开的评语，必须写成对象 `{ "text": "...", "withheld": true }`；
    - 严禁读取或抄录外部评委私有目录中的隐藏材料到公开字符串中。
 
-## 执行步骤
+## 执行步骤（评分与定性复盘可自由单独使用或同时共存）
 
-### 分支 A：横评课题（或用户明确要求按 100 分制打分）
+### 可选动作 A：新增独立评委打分（100 分制）
 
 1. 先核验每组作品是否满足课题 `sharedP0` / `track.p0`，更新 `p0` 与（如失败）`statusReason`、`p0FailedItems`。
 2. 在 `release.scoringSets[]` 追加或更新本次评委记录：
@@ -47,12 +47,12 @@ description: Add an independent judge scoring set (100-point rubric breakdown + 
 3. 按课题维度逐项给出 `dimensions[]`（`id`、`label`、`max`、`score`、`comment`），核对分项之和等于 `total`，并补写简明 `headline`（1 句话结论）与可选 `impression`。
 4. 更新 `release.shortConclusion`，简明概括本轮主要分差与亮点。
 
-### 分支 B：多模型协作 / 多种解法课题（不强行打百分制）
+### 可选动作 B：补充方案取舍与协作链路复盘（可不打分，也可与动作 A 共存）
 
-1. 保持 `scoringSets: []` 与 `scores: []`，不强行捏造 100 分排名。
+1. 若本次不打算打百分制，保持 `scoringSets: []` 与 `scores: []`，不强行捏造总分排名。
 2. 逐条审阅各成果的真实差异，补全或修订：
    - `run.approachSummary`（一句话思路）
-   - `run.pipeline`（协作课题：核实各阶段交接是否准确）
+   - `run.pipeline`（若含多角色协作，核实各阶段交接是否准确）
    - `run.tradeoffs`（`pros[]` / `cons[]` / `bestFor`，客观写出优势、代价与适用边界）
 3. 更新 `release.shortConclusion`，给出清晰选型或编排建议。
 

@@ -13,6 +13,7 @@ export type RouteState =
       tab?: TopicTab;
       setId?: string;
       runId?: string;
+      section?: string;
     }
   | {
       page: 'compare';
@@ -29,6 +30,7 @@ export type RouteState =
       trackId?: string;
       runId: string;
       setId?: string;
+      from?: 'works' | 'scores';
     };
 
 export function parseHashRoute(hash: string): RouteState {
@@ -65,12 +67,16 @@ export function parseHashRoute(hash: string): RouteState {
     }
 
     if (view === 'result' && parts[3]) {
+      const fromParam = params.get('from');
+      const from: 'works' | 'scores' | undefined =
+        fromParam === 'works' || fromParam === 'scores' ? fromParam : undefined;
       return {
         page: 'result',
         topicId,
         runId: parts[3],
         trackId: params.get('track') ?? undefined,
         setId: params.get('set') ?? undefined,
+        from,
       };
     }
 
@@ -90,6 +96,7 @@ export function parseHashRoute(hash: string): RouteState {
       tab,
       setId: params.get('set') ?? undefined,
       runId: params.get('run') ?? undefined,
+      section: params.get('section') ?? undefined,
     };
   }
 
@@ -112,6 +119,7 @@ export function buildHashHref(route: RouteState): string {
       if (route.tab) p.set('tab', route.tab);
       if (route.setId) p.set('set', route.setId);
       if (route.runId) p.set('run', route.runId);
+      if (route.section) p.set('section', route.section);
       const qs = p.toString();
       return `#/topics/${encodeURIComponent(route.topicId)}${qs ? `?${qs}` : ''}`;
     }
@@ -129,6 +137,7 @@ export function buildHashHref(route: RouteState): string {
       const p = new URLSearchParams();
       if (route.trackId) p.set('track', route.trackId);
       if (route.setId) p.set('set', route.setId);
+      if (route.from && route.from !== 'works') p.set('from', route.from);
       const qs = p.toString();
       return `#/topics/${encodeURIComponent(route.topicId)}/result/${encodeURIComponent(route.runId)}${qs ? `?${qs}` : ''}`;
     }
@@ -142,7 +151,15 @@ export function useHashRouter() {
 
   useEffect(() => {
     const onHashChange = () => {
-      setRoute(parseHashRoute(window.location.hash));
+      const next = parseHashRoute(window.location.hash);
+      setRoute((prev) => {
+        const nextTopic = 'topicId' in next ? next.topicId : '';
+        const prevTopic = 'topicId' in prev ? prev.topicId : '';
+        if (prev.page !== next.page || prevTopic !== nextTopic) {
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        }
+        return next;
+      });
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);

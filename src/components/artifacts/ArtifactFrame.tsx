@@ -3,7 +3,6 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
-  Maximize2,
   Monitor,
   Play,
   RotateCcw,
@@ -50,23 +49,12 @@ function parseTimestamp(at: string): number | null {
   return Number.isNaN(value) ? null : value;
 }
 
-const ZoomButton: React.FC<{ label: string; onClick: () => void }> = ({ label, onClick }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    className="inline-flex cursor-pointer items-center gap-1 rounded border border-[#dcdad1] bg-white px-2.5 py-1 text-xs font-medium text-[#33322e] hover:bg-[#efeee9]"
-    aria-label={label}
-  >
-    <Maximize2 className="h-3.5 w-3.5" />
-    <span>放大</span>
-  </button>
-);
-
 const ImageArtifactView: React.FC<{
   artifact: ImageArtifact;
   subjectLabel: string;
   compact: boolean;
-}> = ({ artifact, subjectLabel, compact }) => {
+  hideFootnote?: boolean;
+}> = ({ artifact, subjectLabel, compact, hideFootnote = false }) => {
   const [loadError, setLoadError] = useState(false);
   const [open, setOpen] = useState(false);
   const note = [
@@ -92,13 +80,15 @@ const ImageArtifactView: React.FC<{
     <>
       <ArtifactShell
         label={artifact.label}
-        actions={<ZoomButton label={`放大查看 ${subjectLabel} 作品截图`} onClick={() => setOpen(true)} />}
-        footer={<ArtifactFootnote text={note} />}
+        compact={compact}
+        footer={hideFootnote ? undefined : <ArtifactFootnote text={note} />}
       >
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="flex w-full cursor-zoom-in items-center justify-center border-0 bg-[#f2f1ec] p-2.5 sm:p-3"
+          className={`flex w-full cursor-zoom-in items-center justify-center border-0 bg-[#f2f1ec] ${
+            compact ? 'p-1.5 sm:p-2' : 'p-2.5 sm:p-3'
+          }`}
           aria-label={`点击放大 ${artifact.label}`}
         >
           <img
@@ -184,34 +174,29 @@ const ImageSequenceView: React.FC<{
         label={artifact.label}
         badge="SEQUENCE"
         actions={
-          <>
-            {frames.length > 1 && (
-              <div className="inline-flex items-center rounded border border-[#dcdad1] bg-white">
-                <button
-                  type="button"
-                  onClick={() => step(-1)}
-                  className="cursor-pointer px-1.5 py-1 text-[#33322e] hover:bg-[#efeee9]"
-                  aria-label="上一帧"
-                >
-                  <ChevronLeft className="h-3.5 w-3.5" />
-                </button>
-                <span className="border-x border-[#eae8e1] px-1.5 font-mono-tabular text-[11px] text-[#45443f]">
-                  {safeIndex + 1}/{frames.length}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => step(1)}
-                  className="cursor-pointer px-1.5 py-1 text-[#33322e] hover:bg-[#efeee9]"
-                  aria-label="下一帧"
-                >
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            )}
-            {srcOk && !loadError && (
-              <ZoomButton label={`放大查看 ${subjectLabel} 的 ${frame.label}`} onClick={() => setOpen(true)} />
-            )}
-          </>
+          frames.length > 1 ? (
+            <div className="inline-flex items-center rounded border border-[#dcdad1] bg-white">
+              <button
+                type="button"
+                onClick={() => step(-1)}
+                className="cursor-pointer px-1.5 py-1 text-[#33322e] hover:bg-[#efeee9]"
+                aria-label="上一帧"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+              </button>
+              <span className="border-x border-[#eae8e1] px-1.5 font-mono-tabular text-[11px] text-[#45443f]">
+                {safeIndex + 1}/{frames.length}
+              </span>
+              <button
+                type="button"
+                onClick={() => step(1)}
+                className="cursor-pointer px-1.5 py-1 text-[#33322e] hover:bg-[#efeee9]"
+                aria-label="下一帧"
+              >
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ) : undefined
         }
         footer={<ArtifactFootnote text={note} />}
       >
@@ -463,14 +448,14 @@ const LivePreviewArtifactView: React.FC<{
   artifact: LivePreviewArtifact;
   subjectLabel: string;
   compact: boolean;
-}> = ({ artifact, subjectLabel, compact }) => {
+  hideFootnote?: boolean;
+}> = ({ artifact, subjectLabel, compact, hideFootnote = false }) => {
   const allowedViewports =
     artifact.viewports && artifact.viewports.length > 0
       ? artifact.viewports
       : (['desktop', 'mobile'] as Array<'desktop' | 'mobile'>);
   const [launched, setLaunched] = useState(false);
   const [viewport, setViewport] = useState<'desktop' | 'mobile'>(allowedViewports[0]);
-  const [openFullscreen, setOpenFullscreen] = useState(false);
   const note = sampleNote(artifact.hasSampleData, artifact.footnote);
   const srcOk = isDisplayableSrc(artifact.src);
   const posterOk = isDisplayableSrc(artifact.poster);
@@ -487,13 +472,14 @@ const LivePreviewArtifactView: React.FC<{
   }
 
   return (
-    <>
-      <ArtifactShell
-        label={artifact.label}
-        badge="LIVE"
-        actions={
+    <ArtifactShell
+      label={artifact.label}
+      badge="LIVE"
+      compact={compact}
+      actions={
+        launched ? (
           <>
-            {launched && allowedViewports.length > 1 && (
+            {allowedViewports.length > 1 && (
               <div className="inline-flex items-center rounded border border-[#dcdad1] bg-white p-0.5">
                 {allowedViewports.includes('desktop') && (
                   <button
@@ -507,7 +493,7 @@ const LivePreviewArtifactView: React.FC<{
                     }`}
                   >
                     <Monitor className="h-3 w-3" />
-                    <span>桌面</span>
+                    <span className={compact ? 'hidden sm:inline' : ''}>桌面</span>
                   </button>
                 )}
                 {allowedViewports.includes('mobile') && (
@@ -522,60 +508,83 @@ const LivePreviewArtifactView: React.FC<{
                     }`}
                   >
                     <Smartphone className="h-3 w-3" />
-                    <span>390px</span>
+                    <span>390</span>
                   </button>
                 )}
               </div>
             )}
-            {launched && (
-              <button
-                type="button"
-                onClick={() => setLaunched(false)}
-                className="inline-flex cursor-pointer items-center gap-1 rounded border border-[#dcdad1] bg-white px-2 py-1 text-xs font-medium text-[#45443f] hover:bg-[#efeee9]"
-                title="收起为封面"
-              >
-                <RotateCcw className="h-3 w-3" />
-                <span className="hidden sm:inline">收起</span>
-              </button>
-            )}
-            <ZoomButton
-              label={`全屏交互试玩 ${subjectLabel}`}
-              onClick={() => {
-                setLaunched(true);
-                setOpenFullscreen(true);
-              }}
-            />
+            <button
+              type="button"
+              onClick={() => setLaunched(false)}
+              className="inline-flex cursor-pointer items-center gap-1 rounded border border-[#dcdad1] bg-white px-2 py-1 text-xs font-medium text-[#45443f] hover:bg-[#efeee9]"
+              title="收起为封面"
+            >
+              <RotateCcw className="h-3 w-3" />
+              <span className="hidden sm:inline">收起</span>
+            </button>
           </>
-        }
-        footer={<ArtifactFootnote text={note} />}
-      >
+        ) : undefined
+      }
+      footer={hideFootnote ? undefined : <ArtifactFootnote text={note} />}
+    >
         {!launched ? (
-          <div className="relative flex flex-col items-center justify-center bg-[#f2f1ec] p-2.5 sm:p-3">
+          <div className="relative flex flex-col items-center justify-center bg-[#f2f1ec] p-2 sm:p-2.5">
             {posterOk ? (
               <img
                 src={artifact.poster}
                 alt={artifact.label}
-                className={`w-full rounded border border-[#dfddd4] bg-white object-contain object-top opacity-85 ${
+                className={`w-full rounded border border-[#dfddd4] bg-white object-contain object-top opacity-90 ${
                   compact ? 'aspect-[16/10]' : 'aspect-[16/10] max-h-[420px]'
                 }`}
               />
             ) : (
               <div
-                className={`w-full rounded border border-dashed border-[#cbc8be] bg-drafting-grid ${
-                  compact ? 'h-44' : 'h-60'
+                className={`w-full rounded border border-[#dcdad1] bg-white flex flex-col justify-between p-4 ${
+                  compact ? 'aspect-[16/10]' : 'h-60'
                 }`}
-              />
-            )}
-            <div className="absolute inset-0 flex items-center justify-center bg-[#141413]/25 p-4">
-              <button
-                type="button"
-                onClick={() => setLaunched(true)}
-                className="inline-flex items-center gap-2 rounded-md border border-[#141413] bg-[#141413] px-4 py-2.5 text-sm font-semibold text-white shadow-lg hover:bg-[#2b2b28] cursor-pointer"
+                style={{
+                  backgroundImage:
+                    'radial-gradient(rgba(30, 64, 175, 0.08) 1px, transparent 1px)',
+                  backgroundSize: '14px 14px',
+                }}
               >
-                <Play className="h-4 w-4 fill-current" />
-                <span>启动可交互活作品试玩</span>
-              </button>
-            </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono-tabular text-[11px] font-semibold px-2 py-0.5 rounded bg-[#efeee9] text-[#45443f]">
+                    交互沙箱 · {allowedViewports.map((v) => (v === 'desktop' ? '1440px' : '390px')).join(' / ')}
+                  </span>
+                  <span className="h-2 w-2 rounded-full bg-[#10b981]" />
+                </div>
+                <div className="my-auto flex flex-col items-center text-center gap-2">
+                  <div className="flex items-center gap-2 opacity-40" aria-hidden="true">
+                    <span className="h-8 w-20 rounded border border-[#141413] bg-[#f7f6f2]" />
+                    <span className="h-8 w-14 rounded border border-[#141413] bg-[#f7f6f2]" />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setLaunched(true)}
+                    className="pb-btn-primary inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold shadow-sm cursor-pointer"
+                  >
+                    <Play className="h-3.5 w-3.5 fill-current" />
+                    <span>启动可交互活作品试玩</span>
+                  </button>
+                </div>
+                <div className="text-[11px] text-[#66645d] truncate text-center">
+                  {subjectLabel}
+                </div>
+              </div>
+            )}
+            {posterOk && (
+              <div className="absolute inset-0 flex items-center justify-center bg-[#141413]/20 p-4">
+                <button
+                  type="button"
+                  onClick={() => setLaunched(true)}
+                  className="pb-btn-primary inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold shadow-lg cursor-pointer"
+                >
+                  <Play className="h-4 w-4 fill-current" />
+                  <span>启动可交互活作品试玩</span>
+                </button>
+              </div>
+            )}
           </div>
         ) : (
           <div className="flex justify-center bg-[#ebe9e2] p-2.5 sm:p-3 overflow-hidden">
@@ -589,7 +598,7 @@ const LivePreviewArtifactView: React.FC<{
                 title={artifact.label}
                 sandbox="allow-scripts allow-forms"
                 className={`block w-full border-0 bg-white ${
-                  compact ? 'h-[320px]' : 'h-[420px]'
+                  compact ? 'h-[320px]' : 'h-[520px]'
                 }`}
               />
             </div>
@@ -601,57 +610,6 @@ const LivePreviewArtifactView: React.FC<{
           </p>
         )}
       </ArtifactShell>
-
-      <MediaLightbox
-        open={openFullscreen}
-        label={`${artifact.label}（${viewport === 'mobile' ? '390px 手机视口' : '桌面视口'}）`}
-        note={note}
-        onClose={() => setOpenFullscreen(false)}
-      >
-        <div className="flex w-full flex-col items-center gap-3">
-          {allowedViewports.length > 1 && (
-            <div className="inline-flex items-center gap-1 rounded border border-[#45443f] bg-[#262624] p-1">
-              <button
-                type="button"
-                onClick={() => setViewport('desktop')}
-                className={`inline-flex items-center gap-1.5 rounded px-3 py-1 text-xs font-semibold cursor-pointer ${
-                  viewport === 'desktop'
-                    ? 'bg-white text-[#141413]'
-                    : 'text-[#d6d3c9] hover:text-white'
-                }`}
-              >
-                <Monitor className="h-3.5 w-3.5" />
-                桌面视口
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewport('mobile')}
-                className={`inline-flex items-center gap-1.5 rounded px-3 py-1 text-xs font-semibold cursor-pointer ${
-                  viewport === 'mobile'
-                    ? 'bg-white text-[#141413]'
-                    : 'text-[#d6d3c9] hover:text-white'
-                }`}
-              >
-                <Smartphone className="h-3.5 w-3.5" />
-                390px 手机视口
-              </button>
-            </div>
-          )}
-          <div
-            className={`overflow-hidden rounded border border-[#45443f] bg-white ${
-              viewport === 'mobile' ? 'w-full max-w-[390px]' : 'w-full'
-            }`}
-          >
-            <iframe
-              src={artifact.src}
-              title={`${artifact.label} 全屏沙箱`}
-              sandbox="allow-scripts allow-forms"
-              className="block h-[74dvh] w-full border-0 bg-white"
-            />
-          </div>
-        </div>
-      </MediaLightbox>
-    </>
   );
 };
 
@@ -659,8 +617,9 @@ export const ArtifactFrame: React.FC<{
   artifact?: RunArtifact;
   subjectLabel: string;
   compact?: boolean;
+  hideFootnote?: boolean;
   sync?: ArtifactSyncOptions;
-}> = ({ artifact, subjectLabel, compact = false, sync }) => {
+}> = ({ artifact, subjectLabel, compact = false, hideFootnote = false, sync }) => {
   const kind = artifact?.type as string | undefined;
   const view = artifact;
 
@@ -670,7 +629,14 @@ export const ArtifactFrame: React.FC<{
 
   switch (kind) {
     case 'image':
-      return <ImageArtifactView artifact={view as ImageArtifact} subjectLabel={subjectLabel} compact={compact} />;
+      return (
+        <ImageArtifactView
+          artifact={view as ImageArtifact}
+          subjectLabel={subjectLabel}
+          compact={compact}
+          hideFootnote={hideFootnote}
+        />
+      );
     case 'image-sequence':
       return (
         <ImageSequenceView
@@ -699,6 +665,7 @@ export const ArtifactFrame: React.FC<{
           artifact={view as LivePreviewArtifact}
           subjectLabel={subjectLabel}
           compact={compact}
+          hideFootnote={hideFootnote}
         />
       );
     default:

@@ -47,12 +47,69 @@ export const topicSlots: Record<string, TopicSlotSpec> = {
   E03: { CatalogCoverSlot: E03CoverArt },
 };
 
+function isSafeCoverSvg(svg: string | undefined): svg is string {
+  if (!svg) return false;
+  const trimmed = svg.trim();
+  if (!trimmed.startsWith('<svg')) return false;
+  if (/<\s*(script|foreignobject|iframe|object|embed|style|image|use)\b/i.test(trimmed)) {
+    return false;
+  }
+  if (/\bon[a-z]+\s*=|(?:javascript|vbscript|data)\s*:/i.test(trimmed)) {
+    return false;
+  }
+  return true;
+}
+
+/** 题库页与课题海报共用的线稿渲染。优先数据化 coverSvg，其次代码注册表，最后回退通用图纸。 */
+export function TopicBlueprintIllustration({ topic }: CatalogCoverSlotProps) {
+  if (isSafeCoverSvg(topic.coverSvg)) {
+    return (
+      <div
+        className="w-full h-full"
+        dangerouslySetInnerHTML={{ __html: topic.coverSvg }}
+      />
+    );
+  }
+  const Slot = topicSlots[topic.id]?.CatalogCoverSlot;
+  return Slot ? <Slot topic={topic} /> : <GenericCoverArt />;
+}
+
 /** 题库页封面插画。未登记的课题回退到通用图纸，课题身份只靠编号。 */
 export function CatalogCoverRegion({ topic }: CatalogCoverSlotProps) {
-  const Slot = topicSlots[topic.id]?.CatalogCoverSlot;
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[1]">
-      {Slot ? <Slot topic={topic} /> : <GenericCoverArt />}
+      <TopicBlueprintIllustration topic={topic} />
+    </div>
+  );
+}
+
+/** 独立蓝图海报框（用于课题海报首屏与空态展厅）。 */
+export function TopicPosterArtwork({
+  topic,
+  className = '',
+}: {
+  topic: Topic;
+  className?: string;
+}) {
+  return (
+    <div
+      className={`catalog-art relative aspect-[4/3] md:aspect-auto md:h-full md:min-h-[216px] w-full overflow-hidden isolate ${className}`}
+    >
+      <div
+        aria-hidden="true"
+        className="absolute left-4 top-2.5 z-[2] font-mono-tabular text-[32px] sm:text-[36px] font-bold leading-[1.15] tracking-[-0.03em] text-[#f7f7f5]"
+      >
+        {topic.id}
+      </div>
+      <div
+        aria-hidden="true"
+        className="absolute bottom-2.5 left-4 z-[2] text-[11px] tracking-[0.06em] text-[#f6f5f1]/65"
+      >
+        分档轴 · {topic.trackAxis}
+      </div>
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[1]">
+        <TopicBlueprintIllustration topic={topic} />
+      </div>
     </div>
   );
 }
@@ -108,6 +165,7 @@ export function RunArtifactRegion({
   track,
   subjectLabel,
   compact = false,
+  hideFootnote = false,
   scope = 'all',
   preferredType,
   sync,
@@ -117,6 +175,7 @@ export function RunArtifactRegion({
   track: TopicTrack;
   subjectLabel: string;
   compact?: boolean;
+  hideFootnote?: boolean;
   scope?: 'primary' | 'all';
   preferredType?: RunArtifact['type'];
   sync?: ArtifactSyncOptions;
@@ -143,6 +202,7 @@ export function RunArtifactRegion({
           artifact={artifact}
           subjectLabel={subjectLabel}
           compact={compact}
+          hideFootnote={hideFootnote}
           sync={sync}
         />
       ))}

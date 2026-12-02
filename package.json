@@ -11,6 +11,7 @@
     "build:preview": "tsc -b && vite build --mode draft-preview",
     "preview": "vite preview --port 4318",
     "preview:draft": "pnpm run build:preview && vite preview --outDir dist-preview --port 4317",
+    "pb": "node scripts/pb.mjs",
     "validate": "node scripts/pb-validate.mjs",
     "changelog:add": "node scripts/append-changelog.mjs",
     "typecheck": "tsc -b"
@@ -26,6 +27,7 @@
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",
     "@vitejs/plugin-react": "^4.3.4",
+    "playwright-core": "^1.65.1",
     "tailwindcss": "^4.0.9",
     "typescript": "~5.7.3",
     "vite": "^6.2.0"

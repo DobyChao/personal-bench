@@ -11,7 +11,6 @@ import {
   getSubjectSwatch,
   getZeroOrFailReason,
 } from '../config/palette';
-import { getTopicKindMeta, resolveTopicKind } from '../config/topicKinds';
 import {
   getRankedRuns,
   getTopicReleases,
@@ -32,19 +31,31 @@ interface HomePageProps {
 }
 
 export const HomePage: React.FC<HomePageProps> = ({ bundle, onNavigate }) => {
-  const sortedReleases = [...bundle.releases].sort((a, b) =>
-    b.date.localeCompare(a.date)
-  );
+  const topicById = new Map(bundle.topics.map((t) => [t.id, t]));
+  const sortedReleases = [...bundle.releases].sort((a, b) => {
+    const aDemo = topicById.get(a.topicId)?.isDemo ? 1 : 0;
+    const bDemo = topicById.get(b.topicId)?.isDemo ? 1 : 0;
+    if (aDemo !== bDemo) return aDemo - bDemo;
+    return b.date.localeCompare(a.date);
+  });
+  const realTopics = bundle.topics.filter((t) => !t.isDemo);
+  const demoTopics = bundle.topics.filter((t) => t.isDemo);
 
   return (
-    <div className="space-y-9 min-w-0">
+    <div className="space-y-9 min-w-0 pb-enter">
       {/* Spacious, Concise Hero */}
       <section className="flex flex-col md:flex-row md:items-end justify-between gap-5 pb-2">
         <div className="space-y-2 max-w-2xl">
-          <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-[#141413] leading-snug">
+          <h1
+            className="text-2xl sm:text-[28px] font-bold tracking-tight leading-snug"
+            style={{ color: 'var(--ink-primary)' }}
+          >
             自拟课题，评测「AI 模型 + harness」真实交付
           </h1>
-          <p className="text-[15.5px] text-[#45443f] leading-relaxed">
+          <p
+            className="text-[15.5px] leading-relaxed"
+            style={{ color: 'var(--ink-secondary)' }}
+          >
             同题同档对照实际作品与分差；公开完整评分标准与初始 Prompt，支持本地复现。
           </p>
         </div>
@@ -55,7 +66,7 @@ export const HomePage: React.FC<HomePageProps> = ({ bundle, onNavigate }) => {
             e.preventDefault();
             onNavigate({ page: 'catalog' });
           }}
-          className="inline-flex items-center gap-2 rounded-md border border-[#141413] bg-[#141413] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#2b2b28] transition-colors self-start md:self-auto shrink-0"
+          className="pb-btn-primary inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold self-start md:self-auto shrink-0"
         >
           <BookOpen className="h-4 w-4" />
           浏览题库与 Prompt
@@ -64,25 +75,28 @@ export const HomePage: React.FC<HomePageProps> = ({ bundle, onNavigate }) => {
 
       {/* Latest Updates Section (A06) */}
       <section className="space-y-4">
-        <h2 className="text-lg font-bold text-[#141413] tracking-tight">
+        <h2
+          className="text-lg font-bold tracking-tight"
+          style={{ color: 'var(--ink-primary)' }}
+        >
           最新评测更新
         </h2>
 
         {sortedReleases.length === 0 ? (
-          <div className="rounded-lg border border-[#dcdad1] bg-white p-6 space-y-2">
+          <div className="pb-card p-6 space-y-2">
             <div className="flex items-center gap-2.5 flex-wrap">
               <ReleaseStateBadge status="empty" />
-              <span className="text-base font-bold text-[#141413]">
+              <span className="text-base font-bold" style={{ color: 'var(--ink-primary)' }}>
                 首发课题 E01–E03 已开放评分标准与自测提示词
               </span>
             </div>
-            <p className="text-[15px] text-[#45443f] leading-relaxed">
+            <p className="text-[15px] leading-relaxed" style={{ color: 'var(--ink-secondary)' }}>
               点击下方任意课题即可查看 100 分判分口径，或复制初始 Prompt 自行测试。
             </p>
           </div>
         ) : (
           sortedReleases.map((release) => {
-            const topic = bundle.topics.find((t) => t.id === release.topicId);
+            const topic = topicById.get(release.topicId);
             if (!topic) return null;
             const track =
               topic.tracks.find((tr) => tr.id === release.trackId) ??
@@ -90,31 +104,40 @@ export const HomePage: React.FC<HomePageProps> = ({ bundle, onNavigate }) => {
             const { activeSet, isPrimaryDesignated } =
               resolveActiveScoringSet(release);
             const ranked = getRankedRuns(release, activeSet?.id);
-            const topicKind = resolveTopicKind(topic.kind);
-            const kindMeta = getTopicKindMeta(topic.kind);
-            const isNonScoredMode =
-              release.scoringSets.length === 0 && topicKind !== 'benchmark';
+            const hasScoringSets = release.scoringSets.length > 0;
 
             const spotlightRun =
               ranked.find(
-                (r) => r.run.id === 'S-cursor-carbon' && r.run.artifacts.length > 0
-              )?.run ?? ranked.find((r) => r.run.artifacts.length > 0)?.run;
+                (r) =>
+                  r.run.id === 'S-cursor-carbon' && r.run.artifacts.length > 0
+              )?.run ??
+              ranked.find((r) =>
+                r.run.artifacts.some((a) => a.type === 'image')
+              )?.run ??
+              ranked.find((r) => r.run.artifacts.length > 0)?.run;
 
             return (
-              <article
-                key={release.id}
-                className="rounded-lg border border-[#dcdad1] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] overflow-hidden"
-              >
+              <article key={release.id} className="pb-card overflow-hidden">
                 {/* Clean Update Header */}
-                <div className="p-6 sm:p-7 border-b border-[#eae8e1] flex flex-wrap items-start justify-between gap-5">
-                  <div className="space-y-2.5 max-w-2xl min-w-0">
+                <div
+                  className="p-5 sm:p-6 flex flex-wrap items-start justify-between gap-4"
+                  style={{ borderBottom: '1px solid var(--border-hairline)' }}
+                >
+                  <div className="space-y-2 max-w-2xl min-w-0">
                     <div className="flex items-center gap-2.5 flex-wrap">
-                      <span className="rounded bg-[#141413] px-2.5 py-0.5 font-mono-tabular text-xs font-bold text-white">
+                      <span
+                        className="px-2.5 py-0.5 font-mono-tabular text-xs font-bold"
+                        style={{
+                          borderRadius: 'var(--radius-sm)',
+                          backgroundColor: 'var(--accent-primary)',
+                          color: 'var(--accent-ink)',
+                        }}
+                      >
                         {topic.id}-{track.id}
                       </span>
                       {topic.isDemo ? (
                         <span className="rounded border border-[#f5d08a] bg-[#fef9ec] px-2 py-0.5 text-xs font-semibold text-[#92400e]">
-                          {kindMeta.label} · 结构示例
+                          结构示例
                         </span>
                       ) : (
                         <ReleaseStateBadge
@@ -124,13 +147,17 @@ export const HomePage: React.FC<HomePageProps> = ({ bundle, onNavigate }) => {
                       )}
                       <time
                         dateTime={release.date}
-                        className="font-mono-tabular text-[13px] text-[#66645d]"
+                        className="font-mono-tabular text-[13px]"
+                        style={{ color: 'var(--ink-muted)' }}
                       >
                         {release.date}
                       </time>
                     </div>
 
-                    <h3 className="text-[22px] font-bold text-[#141413] tracking-tight">
+                    <h3
+                      className="text-xl sm:text-[22px] font-bold tracking-tight"
+                      style={{ color: 'var(--ink-primary)' }}
+                    >
                       <a
                         href={buildHashHref({
                           page: 'topic',
@@ -145,22 +172,29 @@ export const HomePage: React.FC<HomePageProps> = ({ bundle, onNavigate }) => {
                             trackId: track.id,
                           });
                         }}
-                        className="hover:text-[#1d4ed8]"
+                        className="hover:underline"
                       >
                         {topic.title}
                       </a>
                     </h3>
 
-                    <p className="text-[15.5px] text-[#33322e] leading-relaxed">
+                    <p
+                      className="text-[15px] leading-relaxed"
+                      style={{ color: 'var(--ink-secondary)' }}
+                    >
                       {release.shortConclusion}
                     </p>
 
                     {activeSet && (
-                      <div className="inline-flex items-center gap-2 text-[13px] text-[#45443f] pt-0.5">
-                        <Scale className="h-4 w-4 text-[#66645d] shrink-0" />
+                      <div
+                        className="inline-flex items-center gap-2 text-[13px] pt-0.5"
+                        style={{ color: 'var(--ink-secondary)' }}
+                      >
+                        <Scale className="h-4 w-4 opacity-70 shrink-0" />
                         <span>
-                          评委：<strong className="text-[#141413]">{activeSet.judge}</strong>
-                          {' · '}E03 题面 v0.2（100 分制）
+                          评委：<strong style={{ color: 'var(--ink-primary)' }}>{activeSet.judge}</strong>
+                          {' · '}
+                          {activeSet.standard}
                         </span>
                       </div>
                     )}
@@ -186,7 +220,7 @@ export const HomePage: React.FC<HomePageProps> = ({ bundle, onNavigate }) => {
                             b: ranked[1].run.id,
                           });
                         }}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-[#d1cfc6] bg-[#fbfaf7] px-3.5 py-2 text-[13.5px] font-semibold text-[#141413] hover:bg-[#efeee9]"
+                        className="pb-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-[13.5px] font-semibold"
                       >
                         <Columns className="h-4 w-4" />
                         对照作品
@@ -207,21 +241,24 @@ export const HomePage: React.FC<HomePageProps> = ({ bundle, onNavigate }) => {
                           trackId: track.id,
                         });
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-[#141413] bg-[#141413] px-3.5 py-2 text-[13.5px] font-semibold text-white hover:bg-[#2b2b28]"
+                      className="pb-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-[13.5px] font-semibold"
                     >
-                      {isNonScoredMode ? `查看${kindMeta.worksLabel}` : '查看完整榜单'}
+                      {hasScoringSets ? '查看完整榜单' : '查看作品展厅'}
                       <ArrowRight className="h-4 w-4" />
                     </a>
                   </div>
                 </div>
 
-                {/* Split Body: Clean Single-Line Mini Leaderboard + Spotlight Artwork */}
+                {/* Split Body: Mobile shows spotlight artwork first, Desktop shows Leaderboard + Spotlight */}
                 <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] divide-y lg:divide-y-0 lg:divide-x divide-[#eae8e1]">
-                  <div className="p-5 sm:p-6 min-w-0">
-                    <div className="mb-3 text-sm font-semibold text-[#33322e]">
-                      {isNonScoredMode
-                        ? `${kindMeta.label}一览（${topic.id}-${track.id}）`
-                        : `同题小榜单（${topic.id}-${track.id}）`}
+                  <div className="p-5 sm:p-6 min-w-0 order-last lg:order-first">
+                    <div
+                      className="mb-3 text-sm font-semibold"
+                      style={{ color: 'var(--ink-secondary)' }}
+                    >
+                      {hasScoringSets
+                        ? `同题小榜单（${topic.id}-${track.id}）`
+                        : `方案与成果一览（${topic.id}-${track.id}）`}
                     </div>
 
                     <div className="rounded-md border border-[#e5e3db] divide-y divide-[#eae8e1] overflow-hidden">
@@ -238,35 +275,37 @@ export const HomePage: React.FC<HomePageProps> = ({ bundle, onNavigate }) => {
                           <a
                             key={run.id}
                             href={buildHashHref({
-                              page: 'topic',
+                              page: 'result',
                               topicId: topic.id,
                               trackId: track.id,
                               runId: run.id,
+                              setId: activeSet?.id,
                             })}
                             onClick={(e) => {
                               e.preventDefault();
                               onNavigate({
-                                page: 'topic',
+                                page: 'result',
                                 topicId: topic.id,
                                 trackId: track.id,
                                 runId: run.id,
+                                setId: activeSet?.id,
                               });
                             }}
-                            className="flex items-center justify-between gap-3 px-4 py-3.5 bg-white hover:bg-[#f7f6f2] transition-colors"
+                            className="flex items-center justify-between gap-3 px-3.5 py-3 bg-white hover:bg-[#f7f6f2] transition-colors"
                           >
                             <div className="min-w-0 space-y-1">
-                              <div className="flex items-center gap-3 min-w-0">
-                                {!isNonScoredMode && <RankBadge rank={officialRank} />}
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                {hasScoringSets && <RankBadge rank={officialRank} />}
                                 <span
                                   className="h-2.5 w-2.5 rounded-[3px] shrink-0"
                                   style={{ backgroundColor: swatch.solid }}
                                 />
                                 <div className="flex items-baseline gap-2 flex-wrap min-w-0">
-                                  <span className="text-[15px] font-semibold text-[#141413] truncate">
-                                    {isNonScoredMode ? run.combo : identity.primaryTitle}
+                                  <span className="text-[14.5px] font-semibold text-[#141413] truncate">
+                                    {hasScoringSets ? identity.primaryTitle : run.combo}
                                   </span>
-                                  {!isNonScoredMode && (
-                                    <span className="text-[13px] text-[#66645d] truncate">
+                                  {hasScoringSets && (
+                                    <span className="text-[12.5px] text-[#66645d] truncate">
                                       {identity.harnessLabel}
                                       {!run.model ? ' · 模型未记录' : ''}
                                     </span>
@@ -280,7 +319,7 @@ export const HomePage: React.FC<HomePageProps> = ({ bundle, onNavigate }) => {
                               )}
                             </div>
 
-                            <div className="flex items-center gap-3 shrink-0">
+                            <div className="flex items-center gap-2.5 shrink-0">
                               {hasTotal && (
                                 <div className="hidden sm:block w-20 h-1.5 rounded-full bg-[#efeee9] overflow-hidden">
                                   <div
@@ -297,11 +336,11 @@ export const HomePage: React.FC<HomePageProps> = ({ bundle, onNavigate }) => {
                                 <span className="font-mono-tabular text-lg font-bold text-[#141413] w-9 text-right">
                                   {scoreEntry.total}
                                 </span>
-                              ) : isNonScoredMode ? (
+                              ) : !hasScoringSets ? (
                                 <span className="rounded border border-[#dcdad1] bg-[#f6f5f1] px-2 py-0.5 font-mono-tabular text-xs font-semibold text-[#141413]">
                                   {run.pipeline?.length
                                     ? `${run.pipeline.length} 步协作`
-                                    : run.approach ?? kindMeta.shortLabel}
+                                    : run.approach ?? '方案交付'}
                                 </span>
                               ) : (
                                 <span className="text-xs text-[#78756b]">
@@ -316,13 +355,17 @@ export const HomePage: React.FC<HomePageProps> = ({ bundle, onNavigate }) => {
                   </div>
 
                   {spotlightRun && (
-                    <div className="p-5 sm:p-6 bg-[#faf9f5] flex flex-col justify-center min-w-0">
+                    <div
+                      className="p-4 sm:p-5 flex flex-col justify-center min-w-0 order-first lg:order-last"
+                      style={{ backgroundColor: 'var(--preview-well)' }}
+                    >
                       <RunArtifactRegion
                         topicId={topic.id}
                         track={track}
                         run={spotlightRun}
                         subjectLabel={spotlightRun.combo}
                         compact
+                        hideFootnote
                         scope="primary"
                       />
                     </div>
@@ -334,24 +377,47 @@ export const HomePage: React.FC<HomePageProps> = ({ bundle, onNavigate }) => {
         )}
       </section>
 
-      {/* Crisp One-Sentence Launch Topic Cards (E01–E03) */}
+      {/* Topic Directory Overview (Real & Local first, Demos cleanly separated) */}
       <section className="space-y-4">
-        <h2 className="text-lg font-bold text-[#141413] tracking-tight">
-          首发课题（E01–E03）
-        </h2>
+        <div className="flex items-baseline justify-between gap-2">
+          <h2
+            className="text-lg font-bold tracking-tight"
+            style={{ color: 'var(--ink-primary)' }}
+          >
+            课题概览
+          </h2>
+          <a
+            href={buildHashHref({ page: 'catalog' })}
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate({ page: 'catalog' });
+            }}
+            className="text-xs font-semibold underline underline-offset-4"
+            style={{ color: 'var(--ink-secondary)' }}
+          >
+            查看全部蓝图封面 ({bundle.topics.length}) →
+          </a>
+        </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-          {bundle.topics.map((topic) => {
+          {realTopics.map((topic) => {
             const rel = getTopicReleases(bundle, topic.id)[0];
 
             return (
               <article
                 key={topic.id}
-                className="rounded-lg border border-[#dcdad1] bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:border-[#aba89d] transition-colors flex flex-col justify-between gap-5 min-w-0"
+                className="pb-card pb-card-interactive p-5 flex flex-col justify-between gap-4 min-w-0"
               >
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <span className="rounded bg-[#141413] px-2.5 py-0.5 font-mono-tabular text-xs font-bold text-white">
+                    <span
+                      className="px-2.5 py-0.5 font-mono-tabular text-xs font-bold"
+                      style={{
+                        borderRadius: 'var(--radius-sm)',
+                        backgroundColor: 'var(--accent-primary)',
+                        color: 'var(--accent-ink)',
+                      }}
+                    >
                       {topic.id}
                     </span>
                     <ReleaseStateBadge
@@ -360,24 +426,30 @@ export const HomePage: React.FC<HomePageProps> = ({ bundle, onNavigate }) => {
                     />
                   </div>
 
-                  <h3 className="text-lg font-bold text-[#141413] tracking-tight">
+                  <h3
+                    className="text-lg font-bold tracking-tight"
+                    style={{ color: 'var(--ink-primary)' }}
+                  >
                     <a
                       href={buildHashHref({ page: 'topic', topicId: topic.id })}
                       onClick={(e) => {
                         e.preventDefault();
                         onNavigate({ page: 'topic', topicId: topic.id });
                       }}
-                      className="hover:text-[#1d4ed8]"
+                      className="hover:underline"
                     >
                       {topic.title}
                     </a>
                   </h3>
 
-                  <p className="text-[14.5px] text-[#45443f] leading-relaxed">
-                    {topic.brief ?? topic.summary}
+                  <p
+                    className="text-sm leading-relaxed line-clamp-2"
+                    style={{ color: 'var(--ink-secondary)' }}
+                  >
+                    {topic.tagline ?? topic.brief ?? topic.summary}
                   </p>
 
-                  <div className="flex flex-wrap gap-1.5 pt-1">
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
                     {topic.tracks.map((tr) => (
                       <span
                         key={tr.id}
@@ -389,7 +461,10 @@ export const HomePage: React.FC<HomePageProps> = ({ bundle, onNavigate }) => {
                   </div>
                 </div>
 
-                <div className="pt-3.5 border-t border-[#eae8e1] flex items-center justify-between gap-2 text-[13.5px]">
+                <div
+                  className="pt-3 flex items-center justify-between gap-2 text-[13.5px]"
+                  style={{ borderTop: '1px solid var(--border-hairline)' }}
+                >
                   <a
                     href={buildHashHref({
                       page: 'topic',
@@ -404,7 +479,8 @@ export const HomePage: React.FC<HomePageProps> = ({ bundle, onNavigate }) => {
                         tab: 'guide',
                       });
                     }}
-                    className="inline-flex items-center gap-1.5 font-medium text-[#45443f] hover:text-[#1d4ed8]"
+                    className="inline-flex items-center gap-1.5 font-medium hover:underline"
+                    style={{ color: 'var(--ink-secondary)' }}
                   >
                     <FileCode2 className="h-4 w-4" />
                     自测与标准
@@ -416,7 +492,8 @@ export const HomePage: React.FC<HomePageProps> = ({ bundle, onNavigate }) => {
                       e.preventDefault();
                       onNavigate({ page: 'topic', topicId: topic.id });
                     }}
-                    className="inline-flex items-center gap-1 font-semibold text-[#141413] hover:text-[#1d4ed8]"
+                    className="inline-flex items-center gap-1 font-semibold hover:underline"
+                    style={{ color: 'var(--ink-primary)' }}
                   >
                     查看
                     <ArrowRight className="h-4 w-4" />
@@ -426,6 +503,26 @@ export const HomePage: React.FC<HomePageProps> = ({ bundle, onNavigate }) => {
             );
           })}
         </div>
+
+        {demoTopics.length > 0 && (
+          <div className="pt-2 flex flex-wrap items-center gap-2 text-xs" style={{ color: 'var(--ink-muted)' }}>
+            <span>结构示例（仅本地工作台）：</span>
+            {demoTopics.map((d) => (
+              <a
+                key={d.id}
+                href={buildHashHref({ page: 'topic', topicId: d.id })}
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate({ page: 'topic', topicId: d.id });
+                }}
+                className="pb-btn-secondary inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium"
+              >
+                <span className="font-mono-tabular font-bold">{d.id}</span>
+                <span>{d.title}</span>
+              </a>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );

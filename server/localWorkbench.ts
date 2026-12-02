@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { sanitizeBlueprintSvg } from '../scripts/lib/svg-sanitize.mjs';
 
 export interface LocalWorkspacePaths {
   workspaceRoot: string;
@@ -243,6 +244,45 @@ export function readPublishWhitelist(contentDir: string): string[] {
   }
 }
 
+export function hydrateTopicVisualFields(
+  topic: Record<string, unknown>,
+  baseDir: string
+): Record<string, unknown> {
+  const next: Record<string, unknown> = { ...topic };
+  let resolvedSvg: string | null = null;
+
+  if (typeof next.coverSvg === 'string' && next.coverSvg.trim()) {
+    resolvedSvg = sanitizeBlueprintSvg(next.coverSvg);
+  }
+
+  if (!resolvedSvg) {
+    const coverRel =
+      typeof next.cover === 'string' && next.cover.trim()
+        ? next.cover.trim()
+        : typeof next.id === 'string' && next.id.trim()
+          ? `${next.id.trim()}.cover.svg`
+          : '';
+    if (coverRel) {
+      const candidate = path.resolve(baseDir, coverRel);
+      const safeBase = path.resolve(baseDir);
+      if (
+        (candidate === safeBase || candidate.startsWith(safeBase + path.sep)) &&
+        fs.existsSync(candidate) &&
+        fs.statSync(candidate).isFile()
+      ) {
+        resolvedSvg = sanitizeBlueprintSvg(fs.readFileSync(candidate, 'utf-8'));
+      }
+    }
+  }
+
+  if (resolvedSvg) {
+    next.coverSvg = resolvedSvg;
+  } else {
+    delete next.coverSvg;
+  }
+  return next;
+}
+
 export function readLocalTopics(contentDir: string): Record<string, unknown>[] {
   const { topicsDir } = resolveLocalWorkspacePaths(contentDir);
   if (!fs.existsSync(topicsDir)) return [];
@@ -256,7 +296,7 @@ export function readLocalTopics(contentDir: string): Record<string, unknown>[] {
       const parsed = JSON.parse(fs.readFileSync(fullPath, 'utf-8')) as Record<string, unknown>;
       if (typeof parsed.id === 'string' && typeof parsed.title === 'string') {
         topics.push({
-          ...parsed,
+          ...hydrateTopicVisualFields(parsed, topicsDir),
           source: 'local',
         });
       }
@@ -272,14 +312,8 @@ function stripInternalTopicFields(topic: Record<string, unknown>): Record<string
   delete cleaned.source;
   delete cleaned.isDemo;
   delete cleaned.inPublishWhitelist;
+  delete cleaned.cover;
   return cleaned;
-}
-
-function normalizeTopicKind(rawKind: unknown): 'benchmark' | 'solutions' | 'collaboration' | undefined {
-  if (rawKind === 'collaboration' || rawKind === 'solutions' || rawKind === 'benchmark') {
-    return rawKind;
-  }
-  return undefined;
 }
 
 function normalizeIncomingTopic(raw: Record<string, unknown>): Record<string, unknown> {
@@ -337,12 +371,20 @@ function normalizeIncomingTopic(raw: Record<string, unknown>): Record<string, un
         { id: 'repro', label: '可复现与可接手性', max: 30, rule: '工程结构清晰，能够按说明独立复测。' },
       ];
 
-  const kind = normalizeTopicKind(raw.kind);
+  const sanitizedCoverSvg =
+    typeof raw.coverSvg === 'string' && raw.coverSvg.trim()
+      ? sanitizeBlueprintSvg(raw.coverSvg)
+      : null;
+
   return {
     id,
     title,
-    ...(kind && kind !== 'benchmark' ? { kind } : {}),
     brief,
+    ...(typeof raw.tagline === 'string' && raw.tagline.trim() ? { tagline: raw.tagline.trim() } : {}),
+    ...(Array.isArray(raw.highlights) && raw.highlights.length > 0 ? { highlights: raw.highlights } : {}),
+    ...(raw.quickSpec && typeof raw.quickSpec === 'object' ? { quickSpec: raw.quickSpec } : {}),
+    ...(typeof raw.cover === 'string' && raw.cover.trim() ? { cover: raw.cover.trim() } : {}),
+    ...(sanitizedCoverSvg ? { coverSvg: sanitizedCoverSvg } : {}),
     subtitle: typeof raw.subtitle === 'string' && raw.subtitle.trim() ? raw.subtitle.trim() : undefined,
     version: typeof raw.version === 'string' && raw.version.trim() ? raw.version.trim() : 'local-v0.1',
     subject,
@@ -703,6 +745,208 @@ function renderSpecialDemoHtml(runId: string): string | null {
   return null;
 }
 
+function renderLiveDemoPosterSvg(runId: string): string | null {
+  const font = `-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans SC', sans-serif`;
+  const mono = `ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+
+  if (runId.startsWith('demo-c01-')) {
+    const cfg =
+      runId === 'demo-c01-relay'
+        ? {
+            accent: '#c83e2b',
+            bg: '#faf7f2',
+            title: '三角色接力 · 规划 → 编码 → 视觉审校',
+            tag: '3-STAGE RELAY · 审校已修补',
+            note: '视觉审校拦截 2 处 390px 窄屏折行与焦点对比度缺陷',
+            chips: ['1. 架构拆解', '2. 核心实现', '3. 视觉审校 ✓'],
+            railW: 230,
+            pillBg: '#fef2f2',
+            pillInk: '#b91c1c',
+          }
+        : runId === 'demo-c01-pair'
+          ? {
+              accent: '#1d4ed8',
+              bg: '#f5f7fb',
+              title: '双 Agent 结对 · 主程 + 测试哨兵',
+              tag: '2-AGENT PAIR · 12/12 ASSERT PASS',
+              note: '主程实现 + 测试哨兵同步回归，状态机切换零错误',
+              chips: ['1. 主程实现', '2. 测试哨兵 · 12/12 PASS'],
+              railW: 220,
+              pillBg: '#eff6ff',
+              pillInk: '#1d4ed8',
+            }
+          : {
+              accent: '#57554e',
+              bg: '#f6f5f1',
+              title: '单模型独立直出（基线对照）',
+              tag: 'SINGLE BASELINE · 无二审节点',
+              note: '一次直出核心钻取切换，窄屏与收起顶栏细节较朴素',
+              chips: ['1. 单模型全流程直出'],
+              railW: 205,
+              pillBg: '#f3f2ed',
+              pillInk: '#57554e',
+            };
+
+    const chipNodes = cfg.chips
+      .map(
+        (label, idx) =>
+          `<rect x="${cfg.railW + 52 + idx * 188}" y="220" width="176" height="30" rx="6" fill="${idx === cfg.chips.length - 1 ? cfg.pillBg : '#f4f3ee'}" stroke="${idx === cfg.chips.length - 1 ? cfg.accent : '#d6d3c9'}" />
+           <text x="${cfg.railW + 64 + idx * 188}" y="240" font-family="${font}" font-size="13" font-weight="600" fill="${idx === cfg.chips.length - 1 ? cfg.pillInk : '#3f3f46'}">${label}</text>`
+      )
+      .join('');
+
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600">
+  <rect width="960" height="600" fill="${cfg.bg}" />
+  <!-- Top Bar -->
+  <rect width="960" height="44" fill="${cfg.accent}" />
+  <text x="24" y="27" font-family="${font}" font-size="15" font-weight="700" fill="#ffffff">${cfg.title}</text>
+  <text x="936" y="27" text-anchor="end" font-family="${mono}" font-size="13" fill="#ffffff" opacity="0.9">${cfg.tag}</text>
+  <!-- Sidebar Rail -->
+  <rect x="0" y="44" width="${cfg.railW}" height="556" fill="#ffffff" />
+  <line x1="${cfg.railW}" y1="44" x2="${cfg.railW}" y2="600" stroke="#d4d1c7" stroke-width="1.5" />
+  <rect x="${cfg.railW - 3}" y="280" width="6" height="64" rx="3" fill="${cfg.accent}" opacity="0.65" />
+  <rect x="18" y="66" width="${cfg.railW - 36}" height="34" rx="6" fill="#f7f6f2" stroke="#d4d1c7" />
+  <text x="32" y="88" font-family="${font}" font-size="13" font-weight="600" fill="#27272a">← 返回题目索引</text>
+  <rect x="18" y="116" width="${cfg.railW - 36}" height="38" rx="6" fill="${cfg.accent}" />
+  <text x="32" y="140" font-family="${font}" font-size="14" font-weight="700" fill="#ffffff">作品展厅</text>
+  <rect x="18" y="164" width="${cfg.railW - 36}" height="36" rx="6" fill="#ffffff" stroke="#e4e2da" />
+  <text x="32" y="187" font-family="${font}" font-size="13" font-weight="600" fill="#3f3f46">评测与对比</text>
+  <rect x="18" y="210" width="${cfg.railW - 36}" height="36" rx="6" fill="#ffffff" stroke="#e4e2da" />
+  <text x="32" y="233" font-family="${font}" font-size="13" font-weight="600" fill="#3f3f46">课题与复现</text>
+  <line x1="18" y1="518" x2="${cfg.railW - 18}" y2="518" stroke="#eceae2" />
+  <rect x="18" y="534" width="${cfg.railW - 36}" height="36" rx="6" fill="#f7f6f2" stroke="#dcdad1" />
+  <text x="32" y="557" font-family="${mono}" font-size="12" fill="#57554e">WIDTH ${cfg.railW}px · Ctrl+B</text>
+  <!-- Main Stage -->
+  <rect x="${cfg.railW + 32}" y="76" width="${960 - cfg.railW - 64}" height="206" rx="12" fill="#ffffff" stroke="#d4d1c7" />
+  <text x="${cfg.railW + 52}" y="114" font-family="${font}" font-size="20" font-weight="700" fill="#18181b">协作链路交付预览（结构演示）</text>
+  <text x="${cfg.railW + 52}" y="146" font-family="${font}" font-size="14" fill="#52525b">${cfg.note}</text>
+  <text x="${cfg.railW + 52}" y="196" font-family="${mono}" font-size="12" font-weight="700" fill="#71717a">COLLABORATION PIPELINE</text>
+  ${chipNodes}
+  <!-- Lower Preview Cards -->
+  <rect x="${cfg.railW + 32}" y="308" width="${Math.floor((960 - cfg.railW - 84) / 2)}" height="248" rx="10" fill="#ffffff" stroke="#d4d1c7" />
+  <rect x="${cfg.railW + 50}" y="328" width="${Math.floor((960 - cfg.railW - 84) / 2) - 36}" height="130" rx="6" fill="${cfg.bg}" stroke="#e4e2da" />
+  <rect x="${cfg.railW + 66}" y="346" width="84" height="94" rx="4" fill="#ffffff" stroke="${cfg.accent}" stroke-width="1.5" />
+  <rect x="${cfg.railW + 162}" y="346" width="${Math.floor((960 - cfg.railW - 84) / 2) - 164}" height="94" rx="4" fill="#ffffff" stroke="#d4d1c7" />
+  <text x="${cfg.railW + 50}" y="492" font-family="${font}" font-size="14" font-weight="700" fill="#18181b">1440px 桌面满幅钻取视图</text>
+  <text x="${cfg.railW + 50}" y="518" font-family="${mono}" font-size="12" fill="#71717a">drag-resize 200-380px · zero flicker</text>
+  <rect x="${cfg.railW + 52 + Math.floor((960 - cfg.railW - 84) / 2)}" y="308" width="${Math.floor((960 - cfg.railW - 84) / 2)}" height="248" rx="10" fill="#ffffff" stroke="#d4d1c7" />
+  <rect x="${cfg.railW + 124 + Math.floor((960 - cfg.railW - 84) / 2)}" y="328" width="128" height="196" rx="14" fill="${cfg.bg}" stroke="#3f3f46" stroke-width="2" />
+  <rect x="${cfg.railW + 134 + Math.floor((960 - cfg.railW - 84) / 2)}" y="344" width="108" height="24" rx="4" fill="${cfg.accent}" />
+  <rect x="${cfg.railW + 134 + Math.floor((960 - cfg.railW - 84) / 2)}" y="378" width="108" height="54" rx="4" fill="#ffffff" stroke="#d4d1c7" />
+  <rect x="${cfg.railW + 134 + Math.floor((960 - cfg.railW - 84) / 2)}" y="442" width="108" height="64" rx="4" fill="#ffffff" stroke="#d4d1c7" />
+  <text x="${cfg.railW + 70 + Math.floor((960 - cfg.railW - 84) / 2)}" y="544" font-family="${mono}" font-size="12" fill="#71717a">390px 抽屉零溢出适配</text>
+</svg>`;
+  }
+
+  if (runId.startsWith('demo-s01-')) {
+    if (runId === 'demo-s01-canvas') {
+      const bars = Array.from({ length: 42 }, (_, i) => {
+        const seed = Math.sin(i * 1.45 + 1.2) * 0.5 + 0.5;
+        const spike = i % 11 === 4 ? 0.94 : seed * 0.62 + 0.12;
+        const h = Math.round(spike * 220);
+        const fill = spike > 0.85 ? '#dc2626' : '#0f766e';
+        return `<rect x="${66 + i * 19.5}" y="${392 - h}" width="14" height="${h}" rx="2" fill="${fill}" opacity="${spike > 0.85 ? '0.95' : '0.82'}" />`;
+      }).join('');
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600">
+  <rect width="960" height="600" fill="#f8f8f5" />
+  <rect width="960" height="44" fill="#0f766e" />
+  <text x="24" y="27" font-family="${font}" font-size="15" font-weight="700" fill="#ffffff">方案 B · Canvas 2D 时间轴引擎（100,000 条日志）</text>
+  <text x="936" y="27" text-anchor="end" font-family="${mono}" font-size="13" fill="#ffffff" opacity="0.9">60fps · LOD 抽样</text>
+  <rect x="36" y="72" width="888" height="488" rx="12" fill="#ffffff" stroke="#d4d1c7" />
+  <text x="64" y="114" font-family="${font}" font-size="16" font-weight="700" fill="#18181b">时间缩放倍率：6x（当前窗口 10 秒 · 3 处异常尖峰）</text>
+  <rect x="64" y="136" width="832" height="276" rx="8" fill="#fcfbf9" stroke="#e5e3db" />
+  <line x1="64" y1="210" x2="896" y2="210" stroke="#efeee9" stroke-dasharray="4 4" />
+  <line x1="64" y1="300" x2="896" y2="300" stroke="#efeee9" stroke-dasharray="4 4" />
+  ${bars}
+  <line x1="64" y1="392" x2="896" y2="392" stroke="#18181b" stroke-width="1.5" />
+  <text x="64" y="454" font-family="${mono}" font-size="13" fill="#52525b">00:00.000</text>
+  <text x="480" y="454" text-anchor="middle" font-family="${mono}" font-size="13" font-weight="700" fill="#dc2626">▲ SPIKE #15 (P99 842ms)</text>
+  <text x="896" y="454" text-anchor="end" font-family="${mono}" font-size="13" fill="#52525b">00:10.000</text>
+  <rect x="64" y="484" width="248" height="46" rx="8" fill="#f0fdfa" stroke="#99f6e4" />
+  <text x="82" y="512" font-family="${font}" font-size="13" font-weight="600" fill="#115e59">连续缩放平滑 · 异常尖峰一眼清</text>
+  <rect x="330" y="484" width="268" height="46" rx="8" fill="#f7f6f2" stroke="#dcdad1" />
+  <text x="348" y="512" font-family="${font}" font-size="13" fill="#57554e">代价：文本复制与无障碍须自绘命中</text>
+</svg>`;
+    }
+
+    if (runId === 'demo-s01-wasm') {
+      const rows = [
+        ['auth-gateway', 41200, 390],
+        ['billing-worker', 28900, 274],
+        ['search-index', 19400, 184],
+        ['export-cron', 10500, 100],
+      ];
+      const barNodes = rows
+        .map(
+          ([name, cnt, w], i) => `
+  <text x="64" y="${214 + i * 68}" font-family="${mono}" font-size="15" font-weight="700" fill="#18181b">${name}</text>
+  <rect x="240" y="${194 + i * 68}" width="520" height="28" rx="6" fill="#eeedf7" />
+  <rect x="240" y="${194 + i * 68}" width="${w}" height="28" rx="6" fill="#4338ca" />
+  <text x="892" y="${214 + i * 68}" text-anchor="end" font-family="${mono}" font-size="15" font-weight="700" fill="#4338ca">${Number(cnt).toLocaleString()}</text>`
+        )
+        .join('');
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600">
+  <rect width="960" height="600" fill="#f8f8f5" />
+  <rect width="960" height="44" fill="#4338ca" />
+  <text x="24" y="27" font-family="${font}" font-size="15" font-weight="700" fill="#ffffff">方案 C · 浏览器内 SQL 聚合（100,000 条日志）</text>
+  <text x="936" y="27" text-anchor="end" font-family="${mono}" font-size="13" fill="#ffffff" opacity="0.9">LOCAL WORKER · GROUP BY</text>
+  <rect x="36" y="72" width="888" height="488" rx="12" fill="#ffffff" stroke="#d4d1c7" />
+  <rect x="64" y="102" width="112" height="36" rx="6" fill="#4338ca" />
+  <text x="120" y="125" text-anchor="middle" font-family="${mono}" font-size="13" font-weight="700" fill="#ffffff">service</text>
+  <rect x="188" y="102" width="100" height="36" rx="6" fill="#f7f6f2" stroke="#d4d1c7" />
+  <text x="238" y="125" text-anchor="middle" font-family="${mono}" font-size="13" fill="#3f3f46">level</text>
+  <rect x="300" y="102" width="108" height="36" rx="6" fill="#f7f6f2" stroke="#d4d1c7" />
+  <text x="354" y="125" text-anchor="middle" font-family="${mono}" font-size="13" fill="#3f3f46">status</text>
+  <text x="892" y="125" text-anchor="end" font-family="${mono}" font-size="13" fill="#71717a">SELECT service, COUNT(*) GROUP BY 1</text>
+  ${barNodes}
+  <rect x="64" y="484" width="320" height="46" rx="8" fill="#eef2ff" stroke="#c7d2fe" />
+  <text x="82" y="512" font-family="${font}" font-size="13" font-weight="600" fill="#3730a3">敏感日志不出本机 · 多维即时统计下钻</text>
+</svg>`;
+    }
+
+    // demo-s01-dom
+    const domRows = [
+      ['#12480', 'INFO', 'worker-pool batch flushed in 12ms', '#0f766e'],
+      ['#12481', 'INFO', 'auth-gateway token verified in 13ms', '#0f766e'],
+      ['#12482', 'WARN', 'retry queue latency spike 38ms', '#b45309'],
+      ['#12483', 'INFO', 'billing-worker checkpoint saved', '#0f766e'],
+      ['#12484', 'ERROR', 'upstream 502 timeout on shard-04', '#b91c1c'],
+      ['#12485', 'INFO', 'search-index segment merged 19ms', '#0f766e'],
+    ];
+    const rowNodes = domRows
+      .map(
+        ([idx, lv, msg, col], i) => `
+  <rect x="64" y="${168 + i * 48}" width="832" height="40" rx="6" fill="${i % 2 === 0 ? '#ffffff' : '#faf9f5'}" stroke="#eceae2" />
+  <text x="82" y="${193 + i * 48}" font-family="${mono}" font-size="13" font-weight="700" fill="#57554e">${idx}</text>
+  <text x="166" y="${193 + i * 48}" font-family="${mono}" font-size="12" font-weight="700" fill="${col}">${lv}</text>
+  <text x="242" y="${193 + i * 48}" font-family="${mono}" font-size="13" fill="#27272a">${msg}</text>`
+      )
+      .join('');
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600">
+  <rect width="960" height="600" fill="#f8f8f5" />
+  <rect width="960" height="44" fill="#c83e2b" />
+  <text x="24" y="27" font-family="${font}" font-size="15" font-weight="700" fill="#ffffff">方案 A · DOM 虚拟滚动窗口（100,000 条日志）</text>
+  <text x="936" y="27" text-anchor="end" font-family="${mono}" font-size="13" fill="#ffffff" opacity="0.9">MOUNTED 24 / 100,000 NODES</text>
+  <rect x="36" y="72" width="888" height="488" rx="12" fill="#ffffff" stroke="#d4d1c7" />
+  <rect x="64" y="102" width="72" height="36" rx="6" fill="#c83e2b" />
+  <text x="100" y="125" text-anchor="middle" font-family="${mono}" font-size="13" font-weight="700" fill="#ffffff">ALL</text>
+  <rect x="148" y="102" width="76" height="36" rx="6" fill="#f7f6f2" stroke="#d4d1c7" />
+  <text x="186" y="125" text-anchor="middle" font-family="${mono}" font-size="13" fill="#3f3f46">INFO</text>
+  <rect x="236" y="102" width="76" height="36" rx="6" fill="#f7f6f2" stroke="#d4d1c7" />
+  <text x="274" y="125" text-anchor="middle" font-family="${mono}" font-size="13" fill="#3f3f46">WARN</text>
+  <rect x="324" y="102" width="84" height="36" rx="6" fill="#f7f6f2" stroke="#d4d1c7" />
+  <text x="366" y="125" text-anchor="middle" font-family="${mono}" font-size="13" fill="#3f3f46">ERROR</text>
+  <rect x="744" y="102" width="152" height="36" rx="6" fill="#f7f6f2" stroke="#d4d1c7" />
+  <text x="820" y="125" text-anchor="middle" font-family="${font}" font-size="13" font-weight="600" fill="#18181b">跳转下一万行 ↓</text>
+  ${rowNodes}
+  <rect x="64" y="484" width="320" height="46" rx="8" fill="#fef2f2" stroke="#fecaca" />
+  <text x="82" y="512" font-family="${font}" font-size="13" font-weight="600" fill="#991b1b">原生 Cmd+F / 文本复制 / 无障碍零门槛</text>
+</svg>`;
+  }
+
+  return null;
+}
+
 function renderLiveDemoHtml(runId: string): string {
   const special = renderSpecialDemoHtml(runId);
   if (special) return special;
@@ -938,7 +1182,22 @@ export function attachLocalWorkbenchMiddleware(
       return;
     }
 
-    // 1. 本地活作品沙箱演示 HTML 端点（仅 dev/studio 本地模式存在，不进 dist/）
+    // 1. 本地活作品沙箱演示 HTML 与海报 SVG 端点（仅 dev/studio 本地模式存在，不进 dist/）
+    if (method === 'GET' && cleanUrl.startsWith('/live-demo/') && cleanUrl.endsWith('.svg')) {
+      const runId = cleanUrl.slice('/live-demo/'.length, -'.svg'.length);
+      const svg = renderLiveDemoPosterSvg(runId);
+      if (svg) {
+        res.statusCode = 200;
+        res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-store');
+        res.end(svg);
+        return;
+      }
+      res.statusCode = 404;
+      res.end('Demo poster not found');
+      return;
+    }
+
     if (method === 'GET' && cleanUrl.startsWith('/live-demo/') && cleanUrl.endsWith('.html')) {
       const runId = cleanUrl.slice('/live-demo/'.length, -'.html'.length);
       res.statusCode = 200;

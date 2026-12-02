@@ -1,56 +1,65 @@
 ---
 name: pb-create-topic
-description: Guide the user to create a new PersonalBench topic JSON (benchmark, multi-model collaboration, or multi-solution archive) in local-workspace/topics/ and validate it with scripts/pb-validate.mjs. Use when the user wants to add, design, or import a new PersonalBench topic/task.
+description: Turn 1-2 sentences from the user into an attractive, visually complete PersonalBench topic JSON + custom blueprint cover.svg (with tagline, 3 highlights, quickSpec, P0 gates, and prompt) in local-workspace/topics/, validate it, and optionally screenshot-verify it. Use when the user asks to create, add, or draft a new benchmark topic or quick task.
 ---
 
-# PersonalBench · 新建课题（`pb-create-topic`）
+# PersonalBench · 一句话出好看的题（`pb-create-topic`）
 
-帮助用户把一段想法、参考图或现有工程需求，沉淀为符合 PersonalBench 规范的课题 JSON，落盘至本地工作区并自动通过确定性校验。
+把用户的一两句话，直接转化成**首屏好看、自带蓝图线稿封面、可直接跑多模型**的课题档案。
+
+> 核心原则：**少问多做 + 字数上限 + 自带封面**。新题绝不能变成 90% 纯文字的说明文档。
 
 ## 开始前必读
 
-1. 阅读共享规范：[`../_shared/schema.md`](../_shared/schema.md)
-2. 定位内容仓目录：优先读取环境变量 `CONTENT_DIR`，未设置时默认为网站仓同级的 `../personal-bench-content`。
-3. 扫描已有题号：读取 `<CONTENT_DIR>/data/topics.json`（公开主课题）与 `<CONTENT_DIR>/local-workspace/topics/*.json`（本地课题），**严禁覆盖已有公开题号**。
+1. 封面规范与范例：[`../_shared/cover-spec.md`](../_shared/cover-spec.md) 与 [`../_shared/covers/`](../_shared/covers/)
+2. 共享 Schema：[`../_shared/schema.md`](../_shared/schema.md)
+3. 确定内容仓目录：优先 `CONTENT_DIR`，否则 `../personal-bench-content`。
+4. 扫描已有题号：`<CONTENT_DIR>/data/topics.json` 与 `<CONTENT_DIR>/local-workspace/topics/*.json`，严禁重名。
 
 ## 执行步骤
 
-### 1. 快速澄清（信息不全时，一次最多问 3 个关键问题）
+### 1. 判断直接出题还是简短确认（默认不问直接出）
 
-如果用户描述已经足够明确则直接起草；否则用简短选择题/问答确认：
-1. **课题形态（`kind`）**：
-   - `benchmark`（模型横评）：同题同档比交付，需要 100 分公开评分维度与 P0 门槛；
-   - `collaboration`（多模型协作）：呈现多角色分工接力链路并与单模型基线对照，不强行打百分制；
-   - `solutions`（多种解法）：收录同一问题下的不同技术路线与取舍分析，不排谁第一。
-2. **题号与分档（`id` / `tracks`）**：给出一个不冲突的建议编号（如 `L01`、`C01`、`S01`），默认先建单档 `S` 档，除非用户需要多档预算/难度轴。
-3. **交付形态与验收底线（`sharedP0`）**：用户打算收集截图、视频、命令日志，还是可交互静态网页（`live-preview`）？哪些硬性底线不满足即判 `P0 FAIL`？
+- **只要用户给了明确主题**（如「出一道快题：像素风天气卡片」或「评测 CLI 日志解析器」），**不要反问 3 个问题**，直接选用最合理的默认配置起草落盘！
+- 本地新题编号默认按序分配：快题用 `Q01` / `Q02`…，常规本地题用 `L01` / `L02`…；默认单档 `S` 档。
+- 仅当用户的描述完全没说考什么交付物时，才用 1 个简短问题确认。
 
-### 2. 套用模板生成课题 JSON
+### 2. 套用模板 + 严守字数上限（防文字墙）
 
-根据确定的形态参考对应模板：
-- 横评：[`../_shared/templates/topic-benchmark.json`](../_shared/templates/topic-benchmark.json)
-- 多模型协作：[`../_shared/templates/topic-collaboration.json`](../_shared/templates/topic-collaboration.json)
-- 多种解法：[`../_shared/templates/topic-solutions.json`](../_shared/templates/topic-solutions.json)
+- **快题（前端/可视化/小工具，推荐）**：基于 [`../_shared/templates/topic-quick-html.json`](../_shared/templates/topic-quick-html.json)，要求受试方在当前工作目录交付自包含的 **`index.html`**（无需复杂编译，方便多模型代跑与自动截图试玩）。
+- **重工程/协作/多解法课题**：参考 `topic-benchmark.json` / `topic-collaboration.json` / `topic-solutions.json`。
 
-编写要点：
-- `tracks[].prompt` 必须写清完整、可直接复制投喂的初始提示词。
-- 若为 `benchmark` 课题，`sharedDimensions`（或各档 `dimensions`）各维度 `max` 之和必须等于 **100**。
-- 若为 `collaboration` 或 `solutions` 课题，在 `rankingRules` 中明确写出「不设百分制总分排名」，重点说明对比维度（如交接链路、返工次数、适用场景）。
-- 若题目需要参考图对比或时间轴节拍，可按 `schema.md` 添加 `briefBlocks`（`callout` / `media-pair` / `timeline-beats`）。
-- 不要写入 `source`、`isDemo`、`inPublishWhitelist` 等内部运行字段。
+**必须遵守的简洁字数上限**：
+- `title`：≤ 12 个汉字
+- `tagline`：≤ 16 个汉字（展示在课题海报首屏）
+- `brief`：≤ 40 个汉字（展示在题库卡片，不要再填重复的 `subtitle`）
+- `highlights`：固定 **3 项**，每项 `label` ≤ 10 字、`detail` ≤ 22 字
+- `tracks[0].prompt`：完整、自包含、可直接投喂给任意 Agent 执行（**绝对不要把 100 分评分权重细节泄露给受试方**，除非题面本就公开要求）
 
-### 3. 落盘与自动校验
+### 3. 必做：绘制专属蓝图封面 `<id>.cover.svg`
 
-1. 将 JSON 写入 `<CONTENT_DIR>/local-workspace/topics/<id>.json`（UTF-8 无 BOM，2 空格缩进）。
-2. 在网站仓根目录执行确定性校验：
+按 [`../_shared/cover-spec.md`](../_shared/cover-spec.md) 为该课题手写一份定制矢量线稿 SVG，存为 `<CONTENT_DIR>/local-workspace/topics/<id>.cover.svg`，并在课题 JSON 中写入 `"cover": "<id>.cover.svg"`：
+- `viewBox="0 0 360 240"`
+- 仅使用安全标签与 `cover-s` / `cover-d` / `cover-a` / `cover-hl` / `cover-fill-a` / `cover-ta` / `cover-field` 类名（配 `pathLength="1000"`）
+- 避开左上角大题号区域（`x < 145, y < 76`）和左下角分档轴字样
+- 画出这道题最抓人的 **1 个视觉隐喻 + 1 个点睛等宽标签**
+
+### 4. 落盘、校验并生成运行包
+
+1. 写入：
+   - `<CONTENT_DIR>/local-workspace/topics/<id>.json`
+   - `<CONTENT_DIR>/local-workspace/topics/<id>.cover.svg`
+2. 在网站仓根目录依次执行：
    ```bash
    node scripts/pb-validate.mjs --file <CONTENT_DIR>/local-workspace/topics/<id>.json
+   node scripts/pb.mjs kit <id> S
    ```
-3. 若校验报 `[ERROR]` 或 `[WARN]`，修复后重跑直至 **0 错误**。
+   修复所有 `[ERROR]` 与封面 `[WARN]`。
+3. 若当前环境有浏览器工具且本地站已启动，可打开 `#/topics/<id>` 与 `#/topics` 目检蓝图封面与海报首屏是否无文字堆砌。
 
 ## 完成后汇报
 
-简洁告知用户：
-- 写入的文件路径、课题形态与分档摘要；
-- 校验脚本执行结果；
-- 下一步提示：在 `pnpm run studio` 刷新即可预览新课题；有交付成品后可使用 `pb-add-run` 录入作品。
+简洁告知：
+- 已生成课题 `<id>「<title>」`、蓝图封面路径与隔离运行包路径；
+- 校验脚本通过结果；
+- 下一步提示：在 `pnpm run studio` 刷新即可看到带封面的海报题页；接着直接说「用几个组合跑一下 `<id>`」即可自动代跑并收录作品。

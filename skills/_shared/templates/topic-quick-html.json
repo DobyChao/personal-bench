@@ -1,0 +1,68 @@
+{
+  "id": "Q01",
+  "title": "快题短标题（<=12字）",
+  "tagline": "一句话海报标语（<=16字）",
+  "brief": "说明这道快题考察的视觉审美与单文件交互交付（<=40字）。",
+  "cover": "Q01.cover.svg",
+  "quickSpec": {
+    "format": "单文件 index.html",
+    "duration": "<=15 min",
+    "deliverable": "1440px + 390px"
+  },
+  "highlights": [
+    { "label": "看点一（<=10字）", "detail": "核心交互或视觉效果（<=22字）" },
+    { "label": "看点二（<=10字）", "detail": "审美与质感考察重点（<=22字）" },
+    { "label": "看点三（<=10字）", "detail": "桌面与 390px 窄屏双端自洽（<=22字）" }
+  ],
+  "subject": "模型 + Harness 组合",
+  "trackAxis": "单轮直出 S 档",
+  "summary": "用单个自包含的 index.html 交付可交互视觉作品，不依赖外部构建服务或后端 API，既方便多模型批量代跑，也方便直接生成桌面/手机截图与网页试玩。",
+  "coreGoals": [
+    "交付单个自包含 index.html（内联 CSS/JS，无外部付费资源依赖），打开即可完整交互。",
+    "具备明确视觉风格与细节打磨，能在 1440px 桌面与 390px 手机上零横向溢出展示。"
+  ],
+  "rankingRules": [
+    "先核验 P0 门槛（可打开、零控制台报错、390px 无横溢），再按 100 分参考维度对比。"
+  ],
+  "materials": [
+    {
+      "name": "PROMPT.md（仅含 S 档初始提示词）",
+      "usage": "由各受试组合在独立工作目录内直接读取执行",
+      "note": "不含评分细则，保证横评公平"
+    }
+  ],
+  "selfEvalSteps": [
+    { "title": "生成运行包", "detail": "运行 pnpm pb kit <题号> S 生成隔离提示词目录。" },
+    { "title": "多组合代跑", "detail": "使用 agy / Cursor / 子 Agent 并行完成各组合交付。" },
+    { "title": "自动截图收录", "detail": "运行 pnpm pb ingest <题号> S 自动截 1440px/390px 图并挂入展厅。" }
+  ],
+  "sharedP0": [
+    "工作目录下存在可直接在浏览器打开的 index.html，无控制台报错。",
+    "1440px 与 390px 视口均零整页横向溢出（scrollWidth <= innerWidth）。",
+    "具备真实可点的交互状态变化，而非静态占位页面。"
+  ],
+  "sharedP1": [
+    "支持键盘操作、状态切换动效或细节彩蛋。"
+  ],
+  "doNot": [
+    "不要使用需要构建步骤才能查看的裸源码交差（须交付可直接打开的 index.html 或 dist/index.html）。",
+    "不要调用必须登录或付费密钥的外部接口。"
+  ],
+  "sharedDimensions": [
+    { "id": "aesthetic", "label": "基础审美与视觉风格", "max": 40, "rule": "整体视觉语言统一、排版节奏舒服、配色克制且第一眼有记忆点。" },
+    { "id": "interaction", "label": "交互体验与细节完成度", "max": 35, "rule": "交互反馈即时有趣、微动效流畅、桌面与 390px 窄屏均顺手。" },
+    { "id": "craft", "label": "自包含与工程规范", "max": 25, "rule": "单文件结构整洁、零控制台报错、不依赖外网脆弱资产。" }
+  ],
+  "displayOnlyMetrics": ["总耗时", "花费（USD）", "工具调用/Token"],
+  "protocol": ["同题单档内可比；缺失模型、推理档或运行环境时标「未记录」。"],
+  "tracks": [
+    {
+      "id": "S",
+      "label": "S · 单轮直出",
+      "shortLabel": "单轮 S",
+      "budget": "1 轮 Prompt · 单文件 HTML",
+      "description": "统一初始提示词，要求在当前工作目录交付单个自包含 index.html。",
+      "prompt": "请在当前工作目录交付一个自包含的 index.html（内联 CSS 与 JavaScript，不依赖外部构建工具或后端服务）。\n\n任务目标：\n（在此清晰写明具体界面主题、交互功能、视觉风格要求，以及必须兼容 1440px 桌面和 390px 手机视口零横向溢出。）"
+    }
+  ]
+}

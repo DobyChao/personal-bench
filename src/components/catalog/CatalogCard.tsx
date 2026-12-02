@@ -1,7 +1,11 @@
 import React from 'react';
-import { ArrowRight, FileCode2 } from 'lucide-react';
-import { getTopicKindMeta, resolveTopicKind } from '../../config/topicKinds';
-import { getReleaseForTrack, getTopicReleases } from '../../data/selectors';
+import { ArrowRight, BookOpen, FileCode2 } from 'lucide-react';
+import {
+  getEmptyStatusText,
+  getReleaseForTrack,
+  getTopicReleases,
+  isPresentationTopic,
+} from '../../data/selectors';
 import { buildHashHref, type RouteState } from '../../hooks/useHashRouter';
 import type { ContentBundle, Topic, TopicTrack } from '../../types/content';
 import { ReleaseStateBadge } from '../common/Badges';
@@ -18,18 +22,17 @@ export const CatalogCard: React.FC<CatalogCardProps> = ({
   bundle,
   onNavigate,
 }) => {
-  const topicKind = resolveTopicKind(topic.kind);
-  const kindMeta = getTopicKindMeta(topic.kind);
   const firstRelease = getTopicReleases(bundle, topic.id)[0];
-  const unreleasedTracks = topic.tracks.filter(
-    (tr) => !getReleaseForTrack(bundle, topic.id, tr.id)
-  );
 
   const follow = (next: RouteState) => (event: React.MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
     onNavigate(next);
   };
-  const trackLabel = (tr: TopicTrack) => `${tr.id} ${tr.shortLabel ?? tr.label}`;
+  const presentation = isPresentationTopic(topic);
+  // 展示型课题不分档，芯片直接写模块名，不带 S 这类档位编号
+  const trackLabel = (tr: TopicTrack) =>
+    presentation ? (tr.shortLabel ?? tr.label) : `${tr.id} ${tr.shortLabel ?? tr.label}`;
+  const cardSummary = topic.tagline ?? topic.brief ?? topic.summary;
 
   return (
     // 信息区不设层级：整张卡片的点击交给下面的空链接，只有次级链接浮在它之上
@@ -52,7 +55,7 @@ export const CatalogCard: React.FC<CatalogCardProps> = ({
           aria-hidden="true"
           className="absolute bottom-3 left-[22px] z-[2] text-xs tracking-[0.08em] text-[#f6f5f1]/60"
         >
-          分档轴 · {topic.trackAxis}
+          {presentation ? '展示型' : '分档轴'} · {topic.trackAxis}
         </div>
         <span
           aria-hidden="true"
@@ -63,17 +66,12 @@ export const CatalogCard: React.FC<CatalogCardProps> = ({
         <CatalogCoverRegion topic={topic} />
       </div>
 
-      <div className="catalog-body flex flex-1 flex-col gap-[7px] px-5 py-[18px]">
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+      <div className="catalog-body flex flex-1 flex-col gap-2 px-5 py-4">
+        <div className="flex items-center justify-between gap-2 min-w-0">
           <div className="flex items-center gap-2 flex-wrap min-w-0">
             <h2 className="text-lg font-bold leading-[1.35] tracking-tight text-[#141413] [text-wrap:balance]">
               {topic.title}
             </h2>
-            {topicKind !== 'benchmark' && (
-              <span className="inline-flex items-center rounded border border-[#d4d1c7] bg-[#f3f2ed] px-2 py-0.5 text-[11px] font-semibold text-[#141413]">
-                {kindMeta.label}
-              </span>
-            )}
             {topic.isDemo ? (
               <span className="inline-flex items-center rounded border border-[#f5d08a] bg-[#fef9ec] px-2 py-0.5 text-[11px] font-semibold text-[#92400e]">
                 结构示例
@@ -87,28 +85,29 @@ export const CatalogCard: React.FC<CatalogCardProps> = ({
           <a
             href={buildHashHref({ page: 'topic', topicId: topic.id, tab: 'guide' })}
             onClick={follow({ page: 'topic', topicId: topic.id, tab: 'guide' })}
-            className="relative z-[2] ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-[7px] border border-[#dcdad1] bg-[#f6f5f1] px-2.5 py-1 text-[12.5px] font-semibold text-[#57554e] transition-colors hover:border-[#141413] hover:bg-[#141413] hover:text-[#f7f7f5]"
+            title={presentation ? '查看课题说明' : '查看自测 Prompt 与公开评分标准'}
+            className="relative z-[2] ml-auto inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#57554e] underline decoration-[#cbc8be] underline-offset-4 transition-colors hover:text-[#141413] hover:decoration-[#141413]"
           >
-            <FileCode2 className="h-3.5 w-3.5" />
-            {topicKind === 'benchmark' ? '自测与评分标准' : kindMeta.guideLabel}
+            {presentation ? (
+              <BookOpen className="h-3.5 w-3.5" />
+            ) : (
+              <FileCode2 className="h-3.5 w-3.5" />
+            )}
+            <span>{presentation ? '说明' : 'Prompt'}</span>
           </a>
         </div>
-        {topic.subtitle && (
-          <p className="text-xs leading-[1.55] text-[#66645d] [text-wrap:pretty]">
-            {topic.subtitle}
-          </p>
-        )}
-        <p className="mt-0.5 text-sm leading-[1.65] text-[#57554e] [text-wrap:pretty]">
-          {topic.brief ?? topic.summary}
+
+        <p className="text-sm leading-[1.6] text-[#57554e] line-clamp-2 [text-wrap:pretty]">
+          {cardSummary}
         </p>
 
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-x-2.5 gap-y-2.5 border-t border-[#e5e3db] pt-3.5">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-x-2.5 gap-y-2 border-t border-[#e5e3db] pt-3">
           <div className="flex flex-wrap gap-1.5">
             {topic.tracks.map((tr) => {
               const release = getReleaseForTrack(bundle, topic.id, tr.id);
               const status = release
                 ? `${release.runs.length} 组${release.status === 'draft' ? '（候选草稿）' : ''}`
-                : '尚未发布结果';
+                : getEmptyStatusText(topic);
               return (
                 <a
                   key={tr.id}
@@ -118,7 +117,7 @@ export const CatalogCard: React.FC<CatalogCardProps> = ({
                   aria-label={`${trackLabel(tr)}，${status}`}
                   className="relative z-[2] inline-flex min-h-7 shrink-0 items-center gap-1.5 rounded-[5px] border border-[#e5e3db] bg-[#f6f5f1] px-2 font-mono-tabular text-xs font-semibold text-[#45443f] transition-colors hover:border-[#141413] hover:bg-[#141413] hover:text-[#f7f7f5]"
                 >
-                  <span>{tr.id}</span>
+                  <span>{presentation ? (tr.shortLabel ?? tr.label) : tr.id}</span>
                   {release ? (
                     <span>{release.runs.length} 组</span>
                   ) : (
@@ -131,17 +130,11 @@ export const CatalogCard: React.FC<CatalogCardProps> = ({
               );
             })}
           </div>
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <ReleaseStateBadge
-              status={firstRelease?.status ?? 'empty'}
-              primaryDesignated={Boolean(firstRelease?.primarySetId)}
-            />
-            {firstRelease && unreleasedTracks.length > 0 && (
-              <span className="text-xs text-[#66645d]">
-                {unreleasedTracks.map((tr) => tr.id).join(' / ')} 尚未发布结果
-              </span>
-            )}
-          </div>
+          <ReleaseStateBadge
+            status={firstRelease?.status ?? 'empty'}
+            primaryDesignated={Boolean(firstRelease?.primarySetId)}
+            emptyLabel={presentation ? '暂无解决方案' : undefined}
+          />
         </div>
       </div>
     </article>

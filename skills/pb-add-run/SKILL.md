@@ -11,7 +11,7 @@ description: Record a new PersonalBench delivery run (model+harness benchmark ru
 
 1. 阅读共享规范：[`../_shared/schema.md`](../_shared/schema.md)
 2. 定位内容仓目录：优先 `CONTENT_DIR`，否则 `../personal-bench-content`。
-3. 先读取目标课题文件（`<CONTENT_DIR>/local-workspace/topics/<topicId>.json` 或 `data/topics.json`），确认 `topic.kind` 与合法 `trackId`。
+3. 先读取目标课题文件（`<CONTENT_DIR>/local-workspace/topics/<topicId>.json` 或 `data/topics.json`），确认合法的 `trackId`。
 
 ## 执行步骤
 
@@ -22,9 +22,9 @@ description: Record a new PersonalBench delivery run (model+harness benchmark ru
 - 参与者元数据：`model`、`harness`、`reasoningTier`、`runEnvironment`（未知全写 `null`）
 - 观测项 `displayOnly`：`timeImpl`、`costUsd`、`userRounds`、`askedUser`（未知全写 `null`）
 - 门槛状态：`p0`（`'PASS' | 'FAIL' | null`）；若为 `'FAIL'`，**必须**填写 `statusReason` 或 `p0FailedItems`（A12 红线）
-- **按课题形态补齐专属结构**：
-  - `collaboration`（多模型协作）：整理 `pipeline[]`（每步的 `role`、`actor`、`handoff` 交接产物）及 `approach` / `approachSummary` / `tradeoffs`
-  - `solutions`（多种解法）：整理 `approach`、`approachSummary` 及 `tradeoffs`（`pros[]` / `cons[]` / `bestFor`）
+- **按实际方案按需补齐扩展字段（同一课题下可自由混排，页面自动呈现）**：
+  - 涉及多模型 / 多角色协作：填写 `pipeline[]`（每步的 `role`、`actor`、`handoff` 交接产物）
+  - 涉及特定工程路线或取舍对比：填写 `approach`、`approachSummary` 与 `tradeoffs`（`pros[]` / `cons[]` / `bestFor`）
 
 ### 2. 托管作品实体文件（`local-workspace/artifacts/`）
 

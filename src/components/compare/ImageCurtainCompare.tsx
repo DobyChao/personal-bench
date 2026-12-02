@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { MoveHorizontal } from 'lucide-react';
+import { Eye, EyeOff, MoveHorizontal } from 'lucide-react';
 
 interface ImageCurtainCompareProps {
   leftSrc: string;
@@ -26,6 +26,7 @@ export const ImageCurtainCompare: React.FC<ImageCurtainCompareProps> = ({
 }) => {
   const [position, setPosition] = useState(50);
   const [dragging, setDragging] = useState(false);
+  const [showLabels, setShowLabels] = useState(true);
   const stageRef = useRef<HTMLDivElement>(null);
 
   const updateFromClientX = (clientX: number) => {
@@ -53,9 +54,20 @@ export const ImageCurtainCompare: React.FC<ImageCurtainCompareProps> = ({
           />
           <span className="font-semibold text-[#141413] truncate">{rightLabel}</span>
         </div>
-        <span className="font-mono-tabular text-[#57554e] shrink-0">
-          左 {Math.round(position)}% / 右 {Math.round(100 - position)}%
-        </span>
+        <div className="flex items-center gap-2.5 shrink-0">
+          <span className="font-mono-tabular text-[#57554e]">
+            左 {Math.round(position)}% / 右 {Math.round(100 - position)}%
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowLabels((v) => !v)}
+            className="inline-flex items-center gap-1 rounded border border-[#dcdad1] bg-white px-2 py-0.5 text-[11px] font-medium text-[#45443f] hover:bg-[#efeee9] cursor-pointer"
+            title={showLabels ? '隐藏画面角标以无遮挡查看细节' : '显示左右作品角标'}
+          >
+            {showLabels ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
+            <span>{showLabels ? '隐标' : '显标'}</span>
+          </button>
+        </div>
       </div>
 
       <div
@@ -90,19 +102,23 @@ export const ImageCurtainCompare: React.FC<ImageCurtainCompareProps> = ({
           className="absolute inset-0 h-full w-full object-contain object-top bg-white"
         />
 
-        {/* 左右角标 */}
-        <span
-          className="pointer-events-none absolute left-2.5 top-2.5 rounded px-2 py-0.5 text-[11px] font-semibold text-white shadow-sm max-w-[44%] truncate"
-          style={{ backgroundColor: leftColor }}
-        >
-          左 · {leftLabel}
-        </span>
-        <span
-          className="pointer-events-none absolute right-2.5 top-2.5 rounded px-2 py-0.5 text-[11px] font-semibold text-white shadow-sm max-w-[44%] truncate"
-          style={{ backgroundColor: rightColor }}
-        >
-          右 · {rightLabel}
-        </span>
+        {/* 左右角标置于底角且可一键隐藏，避免遮挡网页顶部页眉与导航栏 */}
+        {showLabels && (
+          <>
+            <span
+              className="pointer-events-none absolute left-2.5 bottom-2.5 rounded px-2 py-0.5 text-[11px] font-semibold text-white/95 shadow-sm max-w-[44%] truncate backdrop-blur-[2px]"
+              style={{ backgroundColor: leftColor }}
+            >
+              左 · {leftLabel}
+            </span>
+            <span
+              className="pointer-events-none absolute right-2.5 bottom-2.5 rounded px-2 py-0.5 text-[11px] font-semibold text-white/95 shadow-sm max-w-[44%] truncate backdrop-blur-[2px]"
+              style={{ backgroundColor: rightColor }}
+            >
+              右 · {rightLabel}
+            </span>
+          </>
+        )}
 
         {/* 炭黑卷帘中轴线 */}
         <div

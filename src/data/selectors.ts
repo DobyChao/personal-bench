@@ -43,6 +43,99 @@ export function getP1List(topic: Topic, track: TopicTrack): string[] {
   return track.p1 ?? topic.sharedP1 ?? [];
 }
 
+/**
+ * 展示型课题：分档没有提示词。它只陈述问题、呈现解决方案，不发提示词给受试，
+ * 也不设门槛与百分制评分。按数据能力判定（有没有 prompt），不另加类型开关。
+ */
+export function isPresentationTrack(track?: TopicTrack | null): boolean {
+  return !track || typeof track.prompt !== 'string' || track.prompt.trim() === '';
+}
+
+export function isPresentationTopic(topic?: Topic | null): boolean {
+  const tracks = topic?.tracks ?? [];
+  return tracks.length > 0 && tracks.every(isPresentationTrack);
+}
+
+export interface TopicModule {
+  id: 'works' | 'scores' | 'guide';
+  label: string;
+}
+
+/** 课题页的模块页签。展示型课题没有评测，模块换成「课题说明 / 解决方案」。 */
+export function getTopicModules(track: TopicTrack): TopicModule[] {
+  if (isPresentationTrack(track)) {
+    return [
+      { id: 'guide', label: '课题说明' },
+      { id: 'works', label: '解决方案' },
+    ];
+  }
+  return [
+    { id: 'works', label: '作品展厅' },
+    { id: 'scores', label: '评测与对比' },
+    { id: 'guide', label: '课题与复现' },
+  ];
+}
+
+/** 课题卡片与侧栏里的分档数量短标签；展示型课题不按档位组织。 */
+export function getTrackCountLabel(topic: Topic): string {
+  return isPresentationTopic(topic) ? '展示型' : `${topic.tracks.length} 档`;
+}
+
+/** 课题还没有任何结果时的状态短句。 */
+export function getEmptyStatusText(topic: Topic): string {
+  return isPresentationTopic(topic) ? '暂无解决方案' : '尚未发布结果';
+}
+
+export type GuideSectionId = 'guide-prompt' | 'guide-rubric' | 'guide-gates';
+
+export interface GuideSectionItem {
+  id: GuideSectionId;
+  label: string;
+}
+
+/**
+ * 「课题与复现」页的平铺分节目录，供左侧二级菜单与正文子标题共用，
+ * 避免侧栏锚点与正文出现漏项或文案不一致。展示型课题无提示词/评分/门槛，返回空数组。
+ */
+export function getGuideSections(
+  topic: Topic,
+  track: TopicTrack
+): GuideSectionItem[] {
+  if (isPresentationTrack(track)) return [];
+
+  const dimensions = getRubricDimensions(topic, track);
+  const p0Items = getP0List(topic, track);
+  const p1Items = getP1List(topic, track);
+  const totalMax = dimensions.reduce((sum, d) => sum + d.max, 0);
+
+  const sections: GuideSectionItem[] = [
+    { id: 'guide-prompt', label: '初始提示词' },
+  ];
+
+  const hasRubricContent =
+    dimensions.length > 0 ||
+    topic.displayOnlyMetrics.length > 0 ||
+    topic.rankingRules.length > 0 ||
+    topic.protocol.length > 0;
+  if (hasRubricContent) {
+    sections.push({
+      id: 'guide-rubric',
+      label: dimensions.length > 0 ? `评分细则（${totalMax} 分）` : '评分与协议',
+    });
+  }
+
+  const hasGatesContent =
+    p0Items.length > 0 || p1Items.length > 0 || topic.doNot.length > 0;
+  if (hasGatesContent) {
+    sections.push({
+      id: 'guide-gates',
+      label: p0Items.length > 0 ? `门槛 P0 / P1（${p0Items.length}）` : '加分项与红线',
+    });
+  }
+
+  return sections;
+}
+
 export function getReleaseForTrack(
   bundle: ContentBundle,
   topicId: string,

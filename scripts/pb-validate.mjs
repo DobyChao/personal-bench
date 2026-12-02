@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { validateBlueprintSvg } from './lib/svg-sanitize.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SITE_ROOT = path.resolve(__dirname, '..');
@@ -31,7 +32,6 @@ const LOCAL_TOPICS_DIR = path.join(WORKSPACE_DIR, 'topics');
 const LOCAL_RELEASES_DIR = path.join(WORKSPACE_DIR, 'releases');
 const LOCAL_ARTIFACTS_DIR = path.join(WORKSPACE_DIR, 'artifacts');
 
-const VALID_KINDS = new Set(['benchmark', 'collaboration', 'solutions']);
 const VALID_ARTIFACT_TYPES = new Set([
   'image',
   'image-sequence',
@@ -111,14 +111,14 @@ function validateTopic(file, topic, publicIds) {
     addError(file, 'summary 必填且不能为空');
   }
 
-  const kind = topic.kind ?? 'benchmark';
-  if (!VALID_KINDS.has(kind)) {
-    addError(file, `kind 仅支持 benchmark | collaboration | solutions（收到：${String(topic.kind)}）`);
-  }
-
   if (!Array.isArray(topic.tracks) || topic.tracks.length === 0) {
     addError(file, 'tracks 必须为非空数组（至少包含 1 个分档，如 S 档）');
   } else {
+    // 展示型课题：所有分档都没有提示词（只陈述问题、呈现解决方案，不发提示词给受试）。
+    // 判定口径与前端一致——有没有 prompt；要么全带，要么全不带，不能混着来。
+    const lacksPrompt = (tr) =>
+      !tr || typeof tr !== 'object' || typeof tr.prompt !== 'string' || !tr.prompt.trim();
+    const presentation = topic.tracks.every(lacksPrompt);
     const trackIds = new Set();
     for (const tr of topic.tracks) {
       if (!tr || typeof tr !== 'object') {
@@ -135,17 +135,66 @@ function validateTopic(file, topic, publicIds) {
       if (typeof tr.label !== 'string' || !tr.label.trim()) {
         addError(file, `分档 ${tr.id ?? '?'} 缺少 label`);
       }
-      if (typeof tr.prompt !== 'string' || !tr.prompt.trim()) {
-        addError(file, `分档 ${tr.id ?? '?'} 缺少 prompt（初始提示词）`);
+      if (!presentation && lacksPrompt(tr)) {
+        addError(
+          file,
+          `分档 ${tr.id ?? '?'} 缺少 prompt（初始提示词）；展示型课题须所有分档都不带 prompt，不能混着来`
+        );
       }
-      if (kind === 'benchmark' && Array.isArray(tr.dimensions)) {
+      if (Array.isArray(tr.dimensions)) {
         validateDimensionList(file, `tracks[${tr.id}].dimensions`, tr.dimensions);
+      }
+    }
+    if (presentation) {
+      const hasRubric =
+        topic.tracks.some(
+          (tr) =>
+            (Array.isArray(tr?.dimensions) && tr.dimensions.length > 0) ||
+            (Array.isArray(tr?.p0) && tr.p0.length > 0)
+        ) ||
+        (Array.isArray(topic.sharedDimensions) && topic.sharedDimensions.length > 0) ||
+        (Array.isArray(topic.sharedP0) && topic.sharedP0.length > 0);
+      if (hasRubric) {
+        addWarn(file, '展示型课题（分档无 prompt）不发提示词、不做百分制评分，不应再带门槛或评分维度');
+      }
+      if (topic.tracks.length > 1) {
+        addWarn(file, '展示型课题建议只保留 1 个分档');
       }
     }
   }
 
-  if (kind === 'benchmark' && Array.isArray(topic.sharedDimensions)) {
+  if (Array.isArray(topic.sharedDimensions)) {
     validateDimensionList(file, 'sharedDimensions', topic.sharedDimensions);
+  }
+
+  // 校验可选蓝图封面 SVG（支持 topic.cover 路径、同目录 <id>.cover.svg 或内联 coverSvg）
+  const topicDir = path.dirname(file);
+  const coverRel =
+    typeof topic.cover === 'string' && topic.cover.trim()
+      ? topic.cover.trim()
+      : typeof topic.id === 'string' && topic.id.trim()
+        ? `${topic.id.trim()}.cover.svg`
+        : '';
+  if (typeof topic.cover === 'string' && topic.cover.trim()) {
+    const resolved = path.resolve(topicDir, topic.cover.trim());
+    if (!resolved.startsWith(path.resolve(topicDir))) {
+      addError(file, `cover 路径越界（必须位于课题同目录或子目录）：${topic.cover}`);
+    } else if (!fs.existsSync(resolved)) {
+      addError(file, `cover 指定的封面文件不存在：${resolved}`);
+    } else {
+      const check = validateBlueprintSvg(fs.readFileSync(resolved, 'utf-8'));
+      for (const e of check.errors) addError(resolved, e);
+      for (const w of check.warnings) addWarn(resolved, w);
+    }
+  } else if (coverRel && fs.existsSync(path.join(topicDir, coverRel))) {
+    const sidecar = path.join(topicDir, coverRel);
+    const check = validateBlueprintSvg(fs.readFileSync(sidecar, 'utf-8'));
+    for (const e of check.errors) addError(sidecar, e);
+    for (const w of check.warnings) addWarn(sidecar, w);
+  } else if (typeof topic.coverSvg === 'string' && topic.coverSvg.trim()) {
+    const check = validateBlueprintSvg(topic.coverSvg);
+    for (const e of check.errors) addError(file, `coverSvg: ${e}`);
+    for (const w of check.warnings) addWarn(file, `coverSvg: ${w}`);
   }
 }
 
@@ -216,7 +265,6 @@ function validateRelease(file, rel, topicMap) {
     }
   }
 
-  const topicKind = topic?.kind ?? 'benchmark';
   const scoringSets = Array.isArray(rel.scoringSets) ? rel.scoringSets : [];
   const setIds = new Set();
   for (const s of scoringSets) {
@@ -325,14 +373,6 @@ function validateRelease(file, rel, topicMap) {
           }
         }
       }
-    }
-
-    // 形态提示
-    if (topicKind === 'collaboration' && (!Array.isArray(run.pipeline) || run.pipeline.length === 0)) {
-      addWarn(file, `run[${rid}] 属于多模型协作课题，建议填写 pipeline[] 呈现角色分工与交接产物`);
-    }
-    if (topicKind === 'solutions' && !run.approach && !run.tradeoffs) {
-      addWarn(file, `run[${rid}] 属于多种解法课题，建议填写 approach 与 tradeoffs（优缺点/最适合场景）`);
     }
   }
 }

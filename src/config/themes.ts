@@ -6,6 +6,7 @@ export interface ThemeMeta {
   shortLabel: string;
   dotColor: string;
   ringColor: string;
+  themeColor: string;
   description: string;
 }
 
@@ -18,6 +19,7 @@ export const THEMES: ThemeMeta[] = [
     shortLabel: 'Risograph',
     dotColor: '#1e40af',
     ringColor: '#f43f5e',
+    themeColor: '#faf7f2',
     description: '群青蓝线框叠印珊瑚红版画阴影，当代美术馆互动展感',
   },
   {
@@ -26,6 +28,7 @@ export const THEMES: ThemeMeta[] = [
     shortLabel: 'Hardware',
     dotColor: '#ff4d00',
     ringColor: '#c6c4bb',
+    themeColor: '#e6e5e0',
     description: '哑光暖铝面板、微凹槽预览屏与实体高光按压键',
   },
   {
@@ -34,6 +37,7 @@ export const THEMES: ThemeMeta[] = [
     shortLabel: 'Nordic',
     dotColor: '#0b1117',
     ringColor: '#38bdf8',
+    themeColor: '#0b1117',
     description: '午夜石板蓝黑、冰青极光微光与深海磨砂玻璃',
   },
   {
@@ -42,6 +46,7 @@ export const THEMES: ThemeMeta[] = [
     shortLabel: 'Paper',
     dotColor: '#f6f5f1',
     ringColor: '#141413',
+    themeColor: '#f6f5f1',
     description: '克制暖灰纸底与炭黑强调的经典基线方案',
   },
 ];
@@ -67,8 +72,14 @@ export function readStoredTheme(): ThemeId {
   return DEFAULT_THEME;
 }
 
-export function applyThemeToDocument(theme: ThemeId): void {
+export function applyThemeToDocument(theme: ThemeId, persist = true): void {
   document.documentElement.setAttribute('data-theme', theme);
+  const meta = THEMES.find((t) => t.id === theme);
+  const themeColorEl = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (meta && themeColorEl) {
+    themeColorEl.content = meta.themeColor;
+  }
+  if (!persist) return;
   try {
     window.localStorage.setItem(THEME_STORAGE_KEY, theme);
   } catch {

@@ -265,7 +265,7 @@ export const CompareWorkbench: React.FC<CompareWorkbenchProps> = ({
 
     return (
       <div
-        className="rounded-md border border-[#dcdad1] bg-[#fbfaf7] p-4 space-y-3 min-w-0 flex flex-col justify-between"
+        className="rounded-md border border-[#dcdad1] bg-[#fbfaf7] p-4 space-y-3 min-w-0 flex flex-col justify-start"
         style={{ borderTopWidth: '3px', borderTopColor: topColor }}
       >
         <div className="flex items-start justify-between gap-2">
@@ -329,6 +329,7 @@ export const CompareWorkbench: React.FC<CompareWorkbenchProps> = ({
           run={run}
           subjectLabel={subjectLabel}
           compact={compact}
+          hideFootnote
           scope="primary"
           preferredType={preferredArtifactType}
           sync={syncOptions}
@@ -521,7 +522,7 @@ export const CompareWorkbench: React.FC<CompareWorkbenchProps> = ({
                 value={runA.id}
                 onChange={(e) => onChangePair(e.target.value, runB.id)}
                 aria-label="选择作品 A"
-                className="w-full min-w-0 rounded-md border border-[#cbc8be] bg-white px-3.5 py-2.5 text-sm font-medium text-[#141413]"
+                className="h-10.5 w-full min-w-0 truncate rounded-md border border-[#cbc8be] bg-white px-3 text-sm font-medium text-[#141413]"
               >
                 {release.runs.map((r) => {
                   const sc = getRunScore(r, activeSet?.id);
@@ -537,7 +538,7 @@ export const CompareWorkbench: React.FC<CompareWorkbenchProps> = ({
             <button
               type="button"
               onClick={() => onChangePair(runB.id, runA.id)}
-              className="inline-flex items-center justify-center gap-1.5 rounded-md border border-[#d1cfc6] bg-[#fbfaf7] px-3.5 py-2.5 text-[13.5px] font-semibold text-[#33322e] hover:bg-[#efeee9] cursor-pointer"
+              className="h-10.5 inline-flex items-center justify-center gap-1.5 rounded-md border border-[#d1cfc6] bg-[#fbfaf7] px-3.5 text-[13.5px] font-semibold text-[#33322e] hover:bg-[#efeee9] cursor-pointer md:self-end"
               title="交换作品 A 与作品 B"
             >
               <ArrowLeftRight className="h-4 w-4" />
@@ -556,7 +557,7 @@ export const CompareWorkbench: React.FC<CompareWorkbenchProps> = ({
                 value={runB.id}
                 onChange={(e) => onChangePair(runA.id, e.target.value)}
                 aria-label="选择作品 B"
-                className="w-full min-w-0 rounded-md border border-[#cbc8be] bg-white px-3.5 py-2.5 text-sm font-medium text-[#141413]"
+                className="h-10.5 w-full min-w-0 truncate rounded-md border border-[#cbc8be] bg-white px-3 text-sm font-medium text-[#141413]"
               >
                 {release.runs.map((r) => {
                   const sc = getRunScore(r, activeSet?.id);
@@ -764,6 +765,13 @@ export const CompareWorkbench: React.FC<CompareWorkbenchProps> = ({
                   </div>
                 )}
               </div>
+
+              {(leftRun.artifacts.some((a) => a.hasSampleData) ||
+                rightRun.artifacts.some((a) => a.hasSampleData)) && (
+                <div className="rounded border border-[#f0d399] bg-[#fef9ec] px-3.5 py-2 text-xs text-[#854d0e]">
+                  注：截图或沙箱内展示的数字为受试时的虚构示例数据
+                </div>
+              )}
             </>
           )}
 

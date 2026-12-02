@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   Check,
   CheckCircle2,
@@ -26,25 +26,24 @@ import {
   resolveActiveScoringSet,
   resolveTrack,
 } from '../../data/selectors';
-import { TOPIC_KINDS } from '../../config/topicKinds';
+import {
+  DIALOG_LIGHT_DISMISS_ATTR,
+  useModalDialog,
+} from '../../hooks/useModalDialog';
 import {
   buildCreateTopicPrompt,
   buildTopicAgentPromptPacks,
   type AgentPromptStage,
 } from '../../utils/agentPrompts';
-import type { ContentBundle, Topic, TopicKind } from '../../types/content';
+import type { ContentBundle, Topic } from '../../types/content';
 import { CompareWorkbench } from '../compare/CompareWorkbench';
 
-function useEscapeToClose(open: boolean, onClose: () => void) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
-}
+const MODAL_MAX_WIDTH: Record<string, string> = {
+  'max-w-xl': '36rem',
+  'max-w-2xl': '42rem',
+  'max-w-3xl': '48rem',
+  'max-w-6xl': '72rem',
+};
 
 const ModalFrame: React.FC<{
   open: boolean;
@@ -54,54 +53,55 @@ const ModalFrame: React.FC<{
   onClose: () => void;
   children: React.ReactNode;
 }> = ({ open, title, subtitle, maxWidthClass = 'max-w-2xl', onClose, children }) => {
-  useEscapeToClose(open, onClose);
-  if (!open) return null;
+  const dialogRef = useModalDialog(open, onClose);
+  const titleId = useId();
+  const maxWidth = MODAL_MAX_WIDTH[maxWidthClass] ?? '42rem';
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-[4px] p-3 sm:p-6"
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      className="pb-native-dialog pb-dialog-center"
+      style={{ '--pb-dialog-max': maxWidth } as React.CSSProperties}
+      {...DIALOG_LIGHT_DISMISS_ATTR}
     >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className={`pb-modal-card pb-card w-full ${maxWidthClass} max-h-[90dvh] flex flex-col overflow-hidden`}
-      >
-        <div
-          className="px-5 py-3.5 flex items-center justify-between gap-3 shrink-0"
-          style={{
-            backgroundColor: 'var(--bg-rail)',
-            borderBottom: '1px solid var(--border-hairline)',
-          }}
-        >
-          <div className="min-w-0">
-            <h2
-              className="text-base font-bold truncate"
-              style={{ color: 'var(--ink-primary)' }}
-            >
-              {title}
-            </h2>
-            {subtitle && (
-              <p className="text-xs truncate mt-0.5" style={{ color: 'var(--ink-muted)' }}>
-                {subtitle}
-              </p>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="关闭弹窗"
-            className="pb-btn-secondary p-1.5 cursor-pointer shrink-0"
+      {open && (
+        <div className="pb-modal-card pb-card w-full max-h-[90dvh] flex flex-col overflow-hidden">
+          <div
+            className="px-5 py-3.5 flex items-center justify-between gap-3 shrink-0"
+            style={{
+              backgroundColor: 'var(--bg-rail)',
+              borderBottom: '1px solid var(--border-hairline)',
+            }}
           >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
+            <div className="min-w-0">
+              <h1
+                id={titleId}
+                className="text-base font-bold truncate"
+                style={{ color: 'var(--ink-primary)' }}
+              >
+                {title}
+              </h1>
+              {subtitle && (
+                <p className="text-xs truncate mt-0.5" style={{ color: 'var(--ink-muted)' }}>
+                  {subtitle}
+                </p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="关闭弹窗"
+              className="pb-btn-secondary p-1.5 cursor-pointer shrink-0"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
 
-        <div className="flex-1 overflow-y-auto p-5">{children}</div>
-      </div>
-    </div>
+          <div className="flex-1 overflow-y-auto p-5">{children}</div>
+        </div>
+      )}
+    </dialog>
   );
 };
 
@@ -175,7 +175,6 @@ export const NewLocalTopicModal: React.FC<{
   onSaved: (topicId: string) => Promise<void>;
 }> = ({ open, bundle, onClose, onSaved }) => {
   const [formId, setFormId] = useState('L01');
-  const [formKind, setFormKind] = useState<TopicKind>('benchmark');
   const [formTitle, setFormTitle] = useState('');
   const [formSummary, setFormSummary] = useState('');
   const [formPrompt, setFormPrompt] = useState('');
@@ -186,7 +185,7 @@ export const NewLocalTopicModal: React.FC<{
 
   const handleCopyCreatePrompt = async () => {
     try {
-      await navigator.clipboard.writeText(buildCreateTopicPrompt(bundle, formKind));
+      await navigator.clipboard.writeText(buildCreateTopicPrompt(bundle));
       setCopiedPrompt(true);
       window.setTimeout(() => setCopiedPrompt(false), 1800);
     } catch {
@@ -197,7 +196,6 @@ export const NewLocalTopicModal: React.FC<{
   useEffect(() => {
     if (!open) return;
     setErr(null);
-    setFormKind('benchmark');
     let seq = 1;
     let nextId = 'L01';
     while (bundle.topics.some((t) => t.id.toLowerCase() === nextId.toLowerCase())) {
@@ -212,15 +210,13 @@ export const NewLocalTopicModal: React.FC<{
     setBusy(true);
     setErr(null);
     try {
-      const kindMeta = TOPIC_KINDS[formKind];
       const topic: Topic = {
         id: formId.trim(),
-        ...(formKind !== 'benchmark' ? { kind: formKind } : {}),
         title: formTitle.trim(),
         brief: formSummary.trim() || `${formTitle.trim()}（本地私有课题）`,
         summary: formSummary.trim() || `${formTitle.trim()}（本地私有课题）`,
-        subject: kindMeta.defaultSubject,
-        trackAxis: kindMeta.defaultTrackAxis,
+        subject: '模型交付 / 工程解法 / 多模型协作方案',
+        trackAxis: '单档 S',
         coreGoals: ['按题面交付可验证成果，支持同题双作品并排或拉帘对照。'],
         rankingRules: ['先过 P0 门槛，再按 100 分细则独立计榜。'],
         materials: [{ name: '本地题面与提示词', usage: '受试组合初始输入', note: '本地工作区' }],
@@ -358,37 +354,6 @@ export const NewLocalTopicModal: React.FC<{
         )}
 
         <form onSubmit={handleCreate} className="space-y-3.5">
-          <div className="space-y-1.5">
-            <span className="text-xs font-semibold" style={{ color: 'var(--ink-secondary)' }}>
-              课题形态
-            </span>
-            <div className="grid grid-cols-3 gap-2">
-              {(['benchmark', 'collaboration', 'solutions'] as const).map((k) => {
-                const meta = TOPIC_KINDS[k];
-                const active = formKind === k;
-                return (
-                  <button
-                    key={k}
-                    type="button"
-                    onClick={() => setFormKind(k)}
-                    className="px-2.5 py-2 text-left cursor-pointer transition-colors"
-                    style={{
-                      borderRadius: 'var(--radius-md)',
-                      border: 'var(--border-w) solid var(--border-card)',
-                      backgroundColor: active ? 'var(--accent-primary)' : 'var(--bg-surface)',
-                      color: active ? 'var(--accent-ink)' : 'var(--ink-primary)',
-                    }}
-                  >
-                    <div className="text-xs font-bold">{meta.label}</div>
-                    <div className="text-[11px] opacity-75 mt-0.5 line-clamp-1">
-                      {meta.worksLabel} · {meta.analysisLabel}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <label className="block space-y-1">
               <span className="text-xs font-semibold" style={{ color: 'var(--ink-secondary)' }}>

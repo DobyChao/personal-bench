@@ -6,6 +6,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import {
   attachLocalWorkbenchMiddleware,
+  hydrateTopicVisualFields,
   readLocalReleases,
   readLocalTopics,
   readPublishWhitelist,
@@ -291,15 +292,22 @@ function buildContentBundle(
   includeDraft: boolean,
   enableWorkbench: boolean
 ) {
-  const topicsPath = path.resolve(contentDir, 'data', 'topics.json');
-  const publicTopics = JSON.parse(fs.readFileSync(topicsPath, 'utf-8')) as Record<string, unknown>[];
+  const dataDir = path.resolve(contentDir, 'data');
+  const topicsPath = path.resolve(dataDir, 'topics.json');
+  const rawPublicTopics = JSON.parse(fs.readFileSync(topicsPath, 'utf-8')) as Record<string, unknown>[];
+  const publicTopics = rawPublicTopics.map((t) => hydrateTopicVisualFields(t, dataDir));
 
   if (!includeDraft) {
+    const filtered = filterPublishedTopics(publicTopics, contentDir).map((t) => {
+      const cleaned = { ...t };
+      delete cleaned.cover;
+      return cleaned;
+    });
     return {
       preview: false,
       generatedAt: '2026-11-22',
       sourceLabel: '内容仓 data/topics.json（公开构建，按 publish.json 白名单输出，不含草稿与虚构夹具）',
-      topics: filterPublishedTopics(publicTopics, contentDir),
+      topics: filtered,
       releases: [],
     };
   }

@@ -30,7 +30,8 @@ export interface TopicTrack {
   budget?: string;
   description: string;
   promptNote?: string;
-  prompt: string;
+  /** 初始提示词。展示型课题（只陈述问题、呈现解决方案）省略它，不发提示词给受试。 */
+  prompt?: string;
   p0?: string[];
   p1?: string[];
   dimensions?: RubricDimension[];
@@ -77,8 +78,6 @@ export interface TimelineBeatsBlock extends BriefBlockScope {
 
 export type BriefBlock = CalloutBlock | MediaPairBlock | TimelineBeatsBlock;
 
-export type TopicKind = 'benchmark' | 'solutions' | 'collaboration';
-
 export interface PipelineStep {
   role: string;
   actor: string;
@@ -91,12 +90,26 @@ export interface SolutionTradeoffs {
   bestFor?: string;
 }
 
+export interface TopicHighlight {
+  label: string;
+  detail?: string;
+}
+
+export interface TopicQuickSpec {
+  format?: string;
+  duration?: string;
+  deliverable?: string;
+}
+
 export interface Topic {
   id: string;
   title: string;
-  /** 课题呈现形态：默认 benchmark（模型横评），也支持 collaboration（多模型协作）与 solutions（多种解法）。 */
-  kind?: TopicKind;
   brief?: string;
+  tagline?: string;
+  highlights?: TopicHighlight[];
+  quickSpec?: TopicQuickSpec;
+  cover?: string;
+  coverSvg?: string;
   subtitle?: string;
   version?: string;
   subject: string;
@@ -232,7 +245,10 @@ export type RunArtifact =
 export interface RunDisplayOnly {
   costUsd: number | string | null;
   timeImpl: string | null;
+  /** 用户发出的消息条数；harness 内部工具循环不计入 */
   userRounds: number | null;
+  /** agent 内部工具循环轮数（CLI 返回的 num_turns），仅作观测，与 userRounds 不是一回事 */
+  agentTurns?: number | null;
   askedUser: boolean | null;
   note?: string;
 }

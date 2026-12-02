@@ -8,6 +8,7 @@ import {
   NewLocalTopicModal,
 } from './components/workbench/LocalModals';
 import {
+  DEFAULT_THEME,
   applyThemeToDocument,
   readStoredTheme,
   type ThemeId,
@@ -47,14 +48,21 @@ export const App: React.FC = () => {
     trackId: string;
   } | null>(null);
 
+  const workbenchEnabled = Boolean(bundle?.workbench?.enabled);
+  const activeTheme: ThemeId =
+    bundle && !workbenchEnabled ? DEFAULT_THEME : theme;
+
   useEffect(() => {
-    applyThemeToDocument(theme);
-  }, [theme]);
+    applyThemeToDocument(activeTheme, workbenchEnabled);
+  }, [activeTheme, workbenchEnabled]);
 
   useEffect(() => {
     if (route.page === 'catalog' && typeof route.q === 'string') {
       setNavQuery(route.q);
     }
+    setCompareAddon(null);
+    setLocalRunTarget(null);
+    setAgentPromptTarget(null);
   }, [route]);
 
   const reloadBundle = useCallback(async () => {
@@ -171,7 +179,6 @@ export const App: React.FC = () => {
     );
   }
 
-  const workbenchEnabled = Boolean(bundle.workbench?.enabled);
   const runTopicObj = localRunTarget
     ? bundle.topics.find((t) => t.id === localRunTarget.topicId)
     : undefined;
@@ -181,7 +188,7 @@ export const App: React.FC = () => {
       <AppShell
         bundle={bundle}
         route={route}
-        theme={theme}
+        theme={activeTheme}
         onThemeChange={setTheme}
         navQuery={navQuery}
         onNavQueryChange={setNavQuery}
@@ -219,6 +226,7 @@ export const App: React.FC = () => {
             tab={route.tab}
             setId={route.setId}
             runId={route.runId}
+            section={route.section}
             onNavigate={navigate}
             onOpenAddon={handleOpenAddon}
           />
@@ -242,6 +250,7 @@ export const App: React.FC = () => {
             trackId={route.trackId}
             runId={route.runId}
             setId={route.setId}
+            from={route.from}
             onNavigate={(next) => navigate(next)}
           />
         )}
@@ -293,10 +302,9 @@ export const App: React.FC = () => {
           onClose={() => setCompareAddon(null)}
           onInspectRun={(tId, trId, rId) =>
             navigate({
-              page: 'topic',
+              page: 'result',
               topicId: tId,
               trackId: trId,
-              tab: 'works',
               runId: rId,
             })
           }

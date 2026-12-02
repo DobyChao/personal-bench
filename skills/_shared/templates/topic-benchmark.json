@@ -1,7 +1,6 @@
 {
   "id": "L01",
-  "kind": "benchmark",
-  "title": "示例横评课题名称",
+  "title": "示例课题名称（含 100 分参考维度）",
   "brief": "一句话说明本题考察的核心交付能力。",
   "subject": "模型 + Harness 组合",
   "trackAxis": "单轮 S 档",

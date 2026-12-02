@@ -1,15 +1,17 @@
 import React, { useMemo } from 'react';
-import { ArrowLeft, Columns } from 'lucide-react';
+import { ArrowLeft, Columns, Scale } from 'lucide-react';
 import { getRunIdentity, getSubjectSwatch } from '../config/palette';
 import {
   getRankedRuns,
   getReleaseForTrack,
+  getTopicModules,
+  isPresentationTrack,
   resolveActiveScoringSet,
   resolveTrack,
 } from '../data/selectors';
 import type { RouteState } from '../hooks/useHashRouter';
 import type { ContentBundle } from '../types/content';
-import { RunDetailBody } from '../components/leaderboard/RunDetailDrawer';
+import { RunDetailBody } from '../components/leaderboard/RunDetailBody';
 
 interface ResultPageProps {
   bundle: ContentBundle;
@@ -17,6 +19,7 @@ interface ResultPageProps {
   trackId?: string;
   runId: string;
   setId?: string;
+  from?: 'works' | 'scores';
   onNavigate: (next: RouteState) => void;
 }
 
@@ -26,6 +29,7 @@ export const ResultPage: React.FC<ResultPageProps> = ({
   trackId,
   runId,
   setId,
+  from,
   onNavigate,
 }) => {
   const topic =
@@ -48,17 +52,27 @@ export const ResultPage: React.FC<ResultPageProps> = ({
   );
 
   const run = release?.runs.find((r) => r.id === runId);
+  const isPresentation = isPresentationTrack(track);
+  const modules = getTopicModules(track);
+  const returnTab: 'works' | 'scores' =
+    from === 'scores' && !isPresentation ? 'scores' : 'works';
+  const returnTabLabel =
+    modules.find((m) => m.id === returnTab)?.label ?? '作品展厅';
+  const topicBadge =
+    topic.tracks.length > 1 ? `${topic.id} · ${track.id} 档` : topic.id;
 
   if (!release || !run) {
     return (
-      <div className="rounded-lg border border-[#dcdad1] bg-white p-6 space-y-3">
-        <h1 className="text-lg font-bold text-[#141413]">未找到该条评测结果记录</h1>
+      <div className="pb-card p-6 space-y-3">
+        <h1 className="text-lg font-bold" style={{ color: 'var(--ink-primary)' }}>
+          未找到该条评测结果记录
+        </h1>
         <button
           type="button"
           onClick={() =>
             onNavigate({ page: 'topic', topicId: topic.id, trackId: track.id })
           }
-          className="inline-flex items-center gap-1.5 rounded border border-[#141413] bg-[#141413] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
+          className="pb-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold cursor-pointer"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           返回课题页
@@ -69,11 +83,15 @@ export const ResultPage: React.FC<ResultPageProps> = ({
 
   const swatch = getSubjectSwatch(run.id);
   const identity = getRunIdentity(run);
+  const useComboTitle =
+    release.scoringSets.length === 0 ||
+    Boolean(run.pipeline?.length) ||
+    Boolean(run.approach);
   const peerRun = ranked.find((item) => item.run.id !== run.id)?.run;
 
   return (
-    <div className="max-w-4xl space-y-5 min-w-0">
-      {/* Top Breadcrumb & Compare Action */}
+    <div className="space-y-6 min-w-0 pb-enter">
+      {/* Top Back Action & Compare / Scores Actions */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
@@ -82,58 +100,116 @@ export const ResultPage: React.FC<ResultPageProps> = ({
               page: 'topic',
               topicId: topic.id,
               trackId: track.id,
+              tab: returnTab,
               setId: activeSet?.id,
             })
           }
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#33322e] hover:text-[#1d4ed8] cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold hover:underline underline-offset-4 cursor-pointer"
+          style={{ color: 'var(--ink-secondary)' }}
         >
-          <ArrowLeft className="h-4 w-4" />
-          返回 {topic.id}-{track.id}（{topic.title}）
+          <ArrowLeft className="h-4 w-4 shrink-0" />
+          <span>
+            返回 {topicBadge} · {returnTabLabel}
+          </span>
         </button>
 
-        {peerRun && (
-          <button
-            type="button"
-            onClick={() =>
-              onNavigate({
-                page: 'compare',
-                topicId: topic.id,
-                trackId: track.id,
-                a: run.id,
-                b: peerRun.id,
-                setId: activeSet?.id,
-              })
-            }
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#141413] bg-[#141413] px-3.5 py-2 text-[13.5px] font-semibold text-white hover:bg-[#2b2b28] cursor-pointer"
-          >
-            <Columns className="h-4 w-4" />
-            与 {peerRun.combo} 对照作品
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {!isPresentation && returnTab !== 'scores' && (
+            <button
+              type="button"
+              onClick={() =>
+                onNavigate({
+                  page: 'topic',
+                  topicId: topic.id,
+                  trackId: track.id,
+                  tab: 'scores',
+                  setId: activeSet?.id,
+                })
+              }
+              className="pb-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-[13px] font-semibold cursor-pointer"
+            >
+              <Scale className="h-3.5 w-3.5" />
+              <span>去评测与对比</span>
+            </button>
+          )}
+
+          {peerRun && (
+            <button
+              type="button"
+              onClick={() =>
+                onNavigate({
+                  page: 'compare',
+                  topicId: topic.id,
+                  trackId: track.id,
+                  a: run.id,
+                  b: peerRun.id,
+                  setId: activeSet?.id,
+                })
+              }
+              className="pb-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-[13.5px] font-semibold cursor-pointer"
+            >
+              <Columns className="h-4 w-4 shrink-0" />
+              <span className="truncate max-w-[220px] sm:max-w-none">
+                与 {peerRun.combo} 对照作品
+              </span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Identity Header */}
-      <header className="rounded-lg border border-[#dcdad1] bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] space-y-1.5">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="rounded bg-[#141413] px-2 py-0.5 font-mono-tabular text-xs font-bold text-white">
-            {topic.id}-{track.id}
+      <header
+        className="pb-5 space-y-2"
+        style={{ borderBottom: 'var(--head-rule)' }}
+      >
+        <div
+          className="flex items-center gap-2 flex-wrap text-[13px]"
+          style={{ color: 'var(--ink-muted)' }}
+        >
+          <span
+            className="inline-flex items-center font-mono-tabular font-bold leading-snug px-2.5 py-0.5"
+            style={{
+              borderRadius: 'var(--radius-sm)',
+              backgroundColor: 'var(--accent-primary)',
+              color: 'var(--accent-ink)',
+            }}
+          >
+            {topicBadge}
           </span>
-          <span className="font-mono-tabular text-xs text-[#66645d]">
-            {identity.comboCode}
-          </span>
+          <span>·</span>
+          <span>{topic.title}</span>
+          {!useComboTitle && identity.comboCode && (
+            <>
+              <span>·</span>
+              <span className="font-mono-tabular text-xs">{identity.comboCode}</span>
+            </>
+          )}
         </div>
 
-        <div className="flex items-center gap-2.5 flex-wrap pt-1">
+        <div className="flex items-center gap-2.5 flex-wrap pt-0.5">
           <span
             className="h-3.5 w-3.5 rounded-[3px] shrink-0"
             style={{ backgroundColor: swatch.solid }}
           />
-          <h1 className="text-xl sm:text-2xl font-bold text-[#141413] tracking-tight">
-            {identity.primaryTitle}
+          <h1
+            className="text-2xl sm:text-[28px] font-bold tracking-tight leading-tight"
+            style={{ color: 'var(--ink-primary)' }}
+          >
+            {useComboTitle ? run.combo : identity.primaryTitle}
           </h1>
-          <span className="rounded bg-[#f0efe9] border border-[#dedcd3] px-2 py-0.5 text-xs font-medium text-[#45443f]">
-            {identity.harnessLabel}
-          </span>
+          {!useComboTitle && (
+            <span
+              className="px-2 py-0.5 text-xs font-medium"
+              style={{
+                borderRadius: 'var(--radius-sm)',
+                backgroundColor: 'var(--pill-bg)',
+                border: '1px solid var(--pill-border)',
+                color: 'var(--ink-secondary)',
+              }}
+            >
+              {identity.harnessLabel}
+            </span>
+          )}
         </div>
       </header>
 

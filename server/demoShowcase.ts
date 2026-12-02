@@ -4,6 +4,64 @@
  * 严守真实性红线：全部使用通用角色占位与虚构演示数据，不编造任何真实模型成绩或百分制分数。
  */
 
+const DEMO_C01_COVER_SVG = `<svg class="cover-illo" viewBox="0 0 360 240" aria-hidden="true" focusable="false">
+  <!-- Background offset frame -->
+  <rect class="cover-d" pathLength="1000" x="92" y="34" width="236" height="156" rx="8" />
+  <!-- Main app shell wireframe -->
+  <rect class="cover-s" pathLength="1000" x="72" y="48" width="236" height="156" rx="8" />
+  <path class="cover-s" pathLength="1000" d="M72 72h236" />
+  <circle class="cover-s" pathLength="1000" cx="86" cy="60" r="2.5" />
+  <circle class="cover-s" pathLength="1000" cx="96" cy="60" r="2.5" />
+  <circle class="cover-a" pathLength="1000" cx="106" cy="60" r="2.5" />
+  <!-- Drill-down sidebar split + drag handle -->
+  <path class="cover-s" pathLength="1000" d="M144 72v132" />
+  <path class="cover-a" pathLength="1000" d="M144 126v24" />
+  <rect class="cover-hl" x="80" y="84" width="56" height="18" rx="3" />
+  <path class="cover-a" pathLength="1000" d="M88 93h38" />
+  <path class="cover-d" pathLength="1000" d="M86 114h42M86 128h36M86 142h44M86 168h32" />
+  <!-- 3-stage collaboration relay chain -->
+  <rect class="cover-s" pathLength="1000" x="158" y="88" width="38" height="28" rx="5" />
+  <path class="cover-d" pathLength="1000" d="M166 99h22M166 107h14" />
+  <path class="cover-a" pathLength="1000" d="M196 102h14" />
+  <circle class="cover-fill-a" cx="209" cy="102" r="2.6" />
+  <rect class="cover-s" pathLength="1000" x="212" y="88" width="38" height="28" rx="5" />
+  <path class="cover-d" pathLength="1000" d="M220 99h22M220 107h16" />
+  <path class="cover-a" pathLength="1000" d="M250 102h14" />
+  <circle class="cover-fill-a" cx="263" cy="102" r="2.6" />
+  <rect class="cover-a" pathLength="1000" x="266" y="88" width="32" height="28" rx="5" />
+  <path class="cover-a" pathLength="1000" d="M275 102l5 5 9-10" />
+  <!-- Output preview bars -->
+  <rect class="cover-d" pathLength="1000" x="158" y="130" width="140" height="58" rx="5" />
+  <path class="cover-d" pathLength="1000" d="M170 146h82M170 158h112M170 170h68" />
+  <rect class="cover-s cover-field" pathLength="1000" x="242" y="186" width="84" height="24" rx="6" />
+  <text class="cover-ta" x="284" y="202" text-anchor="middle">3-STAGE</text>
+</svg>`;
+
+const DEMO_S01_COVER_SVG = `<svg class="cover-illo" viewBox="0 0 360 240" aria-hidden="true" focusable="false">
+  <!-- Main log canvas frame -->
+  <rect class="cover-d" pathLength="1000" x="88" y="34" width="244" height="156" rx="8" />
+  <rect class="cover-s" pathLength="1000" x="68" y="48" width="244" height="156" rx="8" />
+  <path class="cover-s" pathLength="1000" d="M68 72h244" />
+  <circle class="cover-s" pathLength="1000" cx="82" cy="60" r="2.5" />
+  <circle class="cover-s" pathLength="1000" cx="92" cy="60" r="2.5" />
+  <circle class="cover-a" pathLength="1000" cx="102" cy="60" r="2.5" />
+  <!-- Density timeline histogram -->
+  <rect class="cover-hl" x="84" y="84" width="212" height="54" rx="4" />
+  <path class="cover-d" pathLength="1000" d="M96 132v-18M108 132v-28M120 132v-14M132 132v-34M144 132v-22M168 132v-20M180 132v-30M192 132v-16M204 132v-26M228 132v-18M240 132v-28M252 132v-14M264 132v-24M276 132v-20" />
+  <path class="cover-a" pathLength="1000" d="M156 132v-42M216 132v-44M286 132v-36" />
+  <path class="cover-s" pathLength="1000" d="M84 132h212" />
+  <!-- Three architecture route cards -->
+  <rect class="cover-s" pathLength="1000" x="84" y="148" width="64" height="40" rx="4" />
+  <path class="cover-d" pathLength="1000" d="M94 162h44M94 172h32M94 180h38" />
+  <rect class="cover-a" pathLength="1000" x="158" y="148" width="64" height="40" rx="4" />
+  <path class="cover-a" pathLength="1000" d="M168 176l10-14 10 8 12-16 12 12" />
+  <rect class="cover-s" pathLength="1000" x="232" y="148" width="64" height="40" rx="4" />
+  <rect class="cover-fill-a" x="242" y="159" width="32" height="5" rx="1" />
+  <path class="cover-d" pathLength="1000" d="M242 171h42M242 179h26" />
+  <rect class="cover-s cover-field" pathLength="1000" x="238" y="186" width="88" height="24" rx="6" />
+  <text class="cover-ta" x="282" y="202" text-anchor="middle">100K LOG</text>
+</svg>`;
+
 export function buildDemoShowcaseData(): {
   topics: Record<string, unknown>[];
   releases: Record<string, unknown>[];
@@ -11,12 +69,23 @@ export function buildDemoShowcaseData(): {
   const topics: Record<string, unknown>[] = [
     {
       id: 'DEMO-C01',
-      kind: 'collaboration',
       isDemo: true,
       source: 'local',
       title: '多模型接力重构复杂前端侧栏',
-      brief: '示例课题（多模型协作）：展示「三角色接力」「双 Agent 结对」与「单模型直出基线」在同一重构任务下的协作链路与成品差异。',
+      tagline: '拆角色接力，看多模型协作值不值',
+      brief: '结构示例：在同一课题下混排「三角色接力」「双 Agent 结对」与「单模型直出」，按 pipeline 与 tradeoffs 字段自动呈现协作链路与取舍。',
       subtitle: '结构演示 · 虚构流程示例（不含真实模型分数，仅本地工作台可见）',
+      coverSvg: DEMO_C01_COVER_SVG,
+      quickSpec: {
+        format: '结构演示 · 虚构',
+        duration: '3 种编排对照',
+        deliverable: '交互原型 + 链路',
+      },
+      highlights: [
+        { label: '透明交接链路', detail: '呈现规划→编码→审校各角色分工与产物' },
+        { label: '单模型基线对照', detail: '同题并排单模型直出，检验协作真实增益' },
+        { label: '拉帘与活作品', detail: '直接试玩钻取侧栏并支持双图拉帘比对' },
+      ],
       version: 'demo-v0.1',
       subject: '多模型 / 多 Agent 协作链路',
       trackAxis: '协作编排模式',
@@ -59,12 +128,23 @@ export function buildDemoShowcaseData(): {
     },
     {
       id: 'DEMO-S01',
-      kind: 'solutions',
       isDemo: true,
       source: 'local',
       title: '十万级日志时间线：三种工程解法',
-      brief: '示例课题（多种解法）：不排谁第一，而是并列呈现 DOM 虚拟滚动、Canvas 自绘与客户端 WASM 聚合三种技术路线的取舍与交互原型。',
+      tagline: '同题三解法，不唯分数看工程取舍',
+      brief: '结构示例：并列呈现 DOM 虚拟滚动、Canvas 自绘与客户端 WASM 聚合三种技术路线，不设评委打分时自动渲染方案取舍与交互原型。',
       subtitle: '结构演示 · 一题多解档案（不含真实模型分数，仅本地工作台可见）',
+      coverSvg: DEMO_S01_COVER_SVG,
+      quickSpec: {
+        format: '结构演示 · 虚构',
+        duration: '3 条技术路线',
+        deliverable: '交互原型 + 取舍',
+      },
+      highlights: [
+        { label: 'DOM 虚拟滚动', detail: '原生复制与无障碍最顺手，开发维护最轻' },
+        { label: 'Canvas 缩放引擎', detail: '毫秒到小时无级缩放 60fps，异常尖峰一眼清' },
+        { label: '前端列式聚合', detail: '本地多维 GROUP BY 统计，敏感日志不出本机' },
+      ],
       version: 'demo-v0.1',
       subject: '同一问题的多种工程解法',
       trackAxis: '技术路线对比',
@@ -155,8 +235,15 @@ export function buildDemoShowcaseData(): {
               type: 'live-preview',
               label: '三角色接力成品（可交互试玩）',
               src: '/live-demo/demo-c01-relay.html',
+              poster: '/live-demo/demo-c01-relay.svg',
               viewports: ['desktop', 'mobile'],
               caption: '虚构交互示例：已通过视觉审校补丁，支持拖拽调宽、钻取切换与窄屏抽屉。',
+            },
+            {
+              type: 'image',
+              label: '三角色接力界面预览快照（虚构示例）',
+              src: '/live-demo/demo-c01-relay.svg',
+              caption: '虚构结构示意图：含 390px 窄屏审校修补与拖拽重置细节。',
             },
           ],
           scores: [],
@@ -195,8 +282,15 @@ export function buildDemoShowcaseData(): {
               type: 'live-preview',
               label: '双 Agent 结对成品（可交互试玩）',
               src: '/live-demo/demo-c01-pair.html',
+              poster: '/live-demo/demo-c01-pair.svg',
               viewports: ['desktop', 'mobile'],
               caption: '虚构交互示例：状态切换稳健，附带内置交互断言检查面板。',
+            },
+            {
+              type: 'image',
+              label: '双 Agent 结对界面预览快照（虚构示例）',
+              src: '/live-demo/demo-c01-pair.svg',
+              caption: '虚构结构示意图：附带 12/12 交互断言回归检查面板。',
             },
           ],
           scores: [],
@@ -234,8 +328,15 @@ export function buildDemoShowcaseData(): {
               type: 'live-preview',
               label: '单模型基线成品（可交互试玩）',
               src: '/live-demo/demo-c01-single.html',
+              poster: '/live-demo/demo-c01-single.svg',
               viewports: ['desktop', 'mobile'],
               caption: '虚构交互示例：核心功能可用，但细节打磨与窄屏衔接较朴素。',
+            },
+            {
+              type: 'image',
+              label: '单模型基线界面预览快照（虚构示例）',
+              src: '/live-demo/demo-c01-single.svg',
+              caption: '虚构结构示意图：一次直出基线版本，无独立视觉二审环节。',
             },
           ],
           scores: [],
@@ -285,8 +386,15 @@ export function buildDemoShowcaseData(): {
               type: 'live-preview',
               label: '方案 A · 虚拟列表交互演示',
               src: '/live-demo/demo-s01-dom.html',
+              poster: '/live-demo/demo-s01-dom.svg',
               viewports: ['desktop', 'mobile'],
               caption: '虚构交互示例：模拟 100,000 条日志的虚拟窗口渲染与级别筛选。',
+            },
+            {
+              type: 'image',
+              label: '方案 A · DOM 虚拟滚动界面预览（虚构示例）',
+              src: '/live-demo/demo-s01-dom.svg',
+              caption: '虚构结构示意图：仅挂载可视区真实 DOM 节点，原生支持复制与查找。',
             },
           ],
           scores: [],
@@ -321,8 +429,15 @@ export function buildDemoShowcaseData(): {
               type: 'live-preview',
               label: '方案 B · Canvas 缩放时间轴演示',
               src: '/live-demo/demo-s01-canvas.html',
+              poster: '/live-demo/demo-s01-canvas.svg',
               viewports: ['desktop', 'mobile'],
               caption: '虚构交互示例：支持拖动缩放倍率实时重绘事件密度脉冲。',
+            },
+            {
+              type: 'image',
+              label: '方案 B · Canvas 2D 时间轴界面预览（虚构示例）',
+              src: '/live-demo/demo-s01-canvas.svg',
+              caption: '虚构结构示意图：LOD 动态事件桶聚合，红色异常尖峰清晰可见。',
             },
           ],
           scores: [],
@@ -357,8 +472,15 @@ export function buildDemoShowcaseData(): {
               type: 'live-preview',
               label: '方案 C · 前端分组聚合演示',
               src: '/live-demo/demo-s01-wasm.html',
+              poster: '/live-demo/demo-s01-wasm.svg',
               viewports: ['desktop', 'mobile'],
               caption: '虚构交互示例：支持切换分组维度（服务 / 级别 / 状态码）即时统计分布。',
+            },
+            {
+              type: 'image',
+              label: '方案 C · 浏览器内 SQL 聚合预览（虚构示例）',
+              src: '/live-demo/demo-s01-wasm.svg',
+              caption: '虚构结构示意图：列式索引按服务/级别/状态码即时 GROUP BY 统计。',
             },
           ],
           scores: [],

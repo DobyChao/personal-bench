@@ -74,27 +74,50 @@ export const RankBadge: React.FC<{ rank: number }> = ({ rank }) => {
 export const ReleaseStateBadge: React.FC<{
   status?: 'draft' | 'published' | 'empty';
   primaryDesignated?: boolean;
-}> = ({ status = 'empty', primaryDesignated = false }) => {
+  /** 空态文案；展示型课题写「暂无解决方案」 */
+  emptyLabel?: string;
+}> = ({ status = 'empty', primaryDesignated = false, emptyLabel = '尚未发布结果' }) => {
   if (status === 'published' && primaryDesignated) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded border border-[#b7e1c8] bg-[#eaf6ef] px-2.5 py-0.5 text-xs font-medium text-[#0f6338] shrink-0">
-        <span className="h-1.5 w-1.5 rounded-full bg-[#0f6338]" />
+      <span
+        className="inline-flex items-center gap-1.5 rounded border px-2.5 py-0.5 text-xs font-medium shrink-0"
+        style={{
+          borderColor: 'var(--pass-border)',
+          backgroundColor: 'var(--pass-bg)',
+          color: 'var(--pass-ink)',
+        }}
+      >
+        <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: 'var(--pass-ink)' }} />
         已发布结果
       </span>
     );
   }
   if (status === 'draft' || (status === 'published' && !primaryDesignated)) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded border border-[#f0d399] bg-[#fef9ec] px-2.5 py-0.5 text-xs font-medium text-[#854d0e] shrink-0">
-        <span className="h-1.5 w-1.5 rounded-full bg-[#d97706]" />
+      <span
+        className="inline-flex items-center gap-1.5 rounded border px-2.5 py-0.5 text-xs font-medium shrink-0"
+        style={{
+          borderColor: 'var(--draft-border)',
+          backgroundColor: 'var(--draft-bg)',
+          color: 'var(--draft-ink)',
+        }}
+      >
+        <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: 'var(--draft-ink)' }} />
         候选草稿 · 主评分待定
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 rounded border border-[#dcdad1] bg-[#f4f3ee] px-2.5 py-0.5 text-xs font-medium text-[#57554e] shrink-0">
-      <span className="h-1.5 w-1.5 rounded-full bg-[#9c998e]" />
-      尚未发布结果
+    <span
+      className="inline-flex items-center gap-1.5 rounded border px-2.5 py-0.5 text-xs font-medium shrink-0"
+      style={{
+        borderColor: 'var(--border-card)',
+        backgroundColor: 'var(--bg-subtle)',
+        color: 'var(--ink-secondary)',
+      }}
+    >
+      <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: 'var(--ink-muted)' }} />
+      {emptyLabel}
     </span>
   );
 };
@@ -168,13 +191,16 @@ export const RuntimeMetadataGrid: React.FC<{
         return (
           <div
             key={item.label}
-            className="rounded-md border border-[#dcdad1] bg-white px-3.5 py-2.5 min-w-0"
+            className="pb-card px-3.5 py-2.5 min-w-0"
           >
-            <dt className="text-xs text-[#66645d]">{item.label}</dt>
+            <dt className="text-xs" style={{ color: 'var(--ink-muted)' }}>
+              {item.label}
+            </dt>
             <dd
-              className={`mt-1 text-[14.5px] font-medium break-words ${
-                isMissing ? 'text-[#78756b] font-normal' : 'text-[#141413]'
+              className={`mt-1 text-[14.5px] break-words ${
+                isMissing ? 'font-normal' : 'font-medium'
               }`}
+              style={{ color: isMissing ? 'var(--ink-muted)' : 'var(--ink-primary)' }}
             >
               {item.value}
             </dd>

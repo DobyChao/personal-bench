@@ -13,20 +13,30 @@ import {
   X,
 } from 'lucide-react';
 import { SITE_REPO_URL } from '../../config/site';
+import { getRunIdentity } from '../../config/palette';
 import { THEMES, type ThemeId } from '../../config/themes';
-import { getTopicKindMeta, resolveTopicKind } from '../../config/topicKinds';
 import {
   filterTopicsByQuery,
+  getEmptyStatusText,
+  getGuideSections,
   getReleaseForTrack,
+  getTopicModules,
   getTopicReleases,
+  getTrackCountLabel,
+  isPresentationTrack,
   resolveActiveScoringSet,
   resolveTrack,
+  type GuideSectionId,
 } from '../../data/selectors';
 import {
   buildHashHref,
   type RouteState,
   type TopicTab,
 } from '../../hooks/useHashRouter';
+import {
+  DIALOG_LIGHT_DISMISS_ATTR,
+  useModalDialog,
+} from '../../hooks/useModalDialog';
 import type { ContentBundle, Topic } from '../../types/content';
 
 export type TopicAddonAction = 'blind' | 'curtain' | 'local-run' | 'agent-prompts';
@@ -86,8 +96,10 @@ export const AppShell: React.FC<AppShellProps> = ({
   children,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileDrawerRef = useModalDialog(mobileMenuOpen, () => setMobileMenuOpen(false));
   const [sidebarWidth, setSidebarWidth] = useState<number>(readSavedSidebarWidth);
   const [collapsed, setCollapsed] = useState<boolean>(readSavedCollapsed);
+  const [isResizing, setIsResizing] = useState(false);
 
   const isTopicRoute =
     route.page === 'topic' || route.page === 'compare' || route.page === 'result';
@@ -158,14 +170,118 @@ export const AppShell: React.FC<AppShellProps> = ({
     [currentRelease, activeSetId]
   );
 
+  const currentIsPresentation = Boolean(currentTrack) && isPresentationTrack(currentTrack);
+
   const currentTopicTab: TopicTab = useMemo(() => {
     if (route.page === 'topic') {
       if (route.tab) return route.tab;
       return currentRelease ? 'works' : 'guide';
     }
-    if (route.page === 'result') return 'scores';
+    if (route.page === 'result') {
+      if (route.from === 'scores' && !currentIsPresentation) return 'scores';
+      return 'works';
+    }
     return 'works';
-  }, [route, currentRelease]);
+  }, [route, currentRelease, currentIsPresentation]);
+
+  const guideSections = useMemo(
+    () =>
+      currentTopic && currentTrack
+        ? getGuideSections(currentTopic, currentTrack)
+        : [],
+    [currentTopic, currentTrack]
+  );
+
+  const [activeGuideSection, setActiveGuideSection] = useState<GuideSectionId>('guide-prompt');
+
+  useEffect(() => {
+    if (route.page === 'topic' && route.section) {
+      const matched = guideSections.find((s) => s.id === route.section);
+      if (matched) {
+        setActiveGuideSection(matched.id);
+        return;
+      }
+    }
+    if (guideSections.length > 0) {
+      setActiveGuideSection(guideSections[0].id);
+    }
+  }, [currentTopic?.id, currentTrack?.id, route, guideSections]);
+
+  // 平铺「课题与复现」滚动高亮：按可视区顶部 140px 基准线跟踪当前所在分节
+  useEffect(() => {
+    if (
+      route.page !== 'topic' ||
+      currentTopicTab !== 'guide' ||
+      guideSections.length === 0
+    ) {
+      return;
+    }
+
+    let rafId = 0;
+    const syncActiveSection = () => {
+      rafId = 0;
+      const nearBottom =
+        window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - 24;
+      if (nearBottom) {
+        setActiveGuideSection(guideSections[guideSections.length - 1].id);
+        return;
+      }
+      let current: GuideSectionId = guideSections[0].id;
+      for (const sec of guideSections) {
+        const el = document.getElementById(sec.id);
+        if (!el) continue;
+        if (el.getBoundingClientRect().top <= 140) {
+          current = sec.id;
+        }
+      }
+      setActiveGuideSection(current);
+    };
+
+    const onScroll = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(syncActiveSection);
+    };
+
+    syncActiveSection();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [route.page, currentTopicTab, currentTopic?.id, currentTrack?.id, guideSections]);
+
+  const jumpToGuideSection = (sectionId: GuideSectionId) => {
+    if (!currentTopic || !currentTrack) return;
+    setMobileMenuOpen(false);
+    setActiveGuideSection(sectionId);
+
+    if (route.page === 'topic' && currentTopicTab === 'guide') {
+      const el = document.getElementById(sectionId);
+      if (el) {
+        const prefersReduced =
+          typeof window !== 'undefined' &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        el.scrollIntoView({
+          behavior: prefersReduced ? 'auto' : 'smooth',
+          block: 'start',
+        });
+      }
+      return;
+    }
+
+    onNavigate(
+      {
+        page: 'topic',
+        topicId: currentTopic.id,
+        trackId: currentTrack.id,
+        tab: 'guide',
+        setId: activeSet?.id,
+        section: sectionId,
+      },
+      { preserveScroll: true }
+    );
+  };
 
   // 液态高亮滑块位置计算
   const drillListRef = useRef<HTMLDivElement>(null);
@@ -186,7 +302,14 @@ export const AppShell: React.FC<AppShellProps> = ({
     updatePill();
     const timer = window.setTimeout(updatePill, 150);
     return () => window.clearTimeout(timer);
-  }, [sidebarLevel, currentTopicTab, currentTopic?.id, currentTrack?.id, currentRelease?.scoringSets.length]);
+  }, [
+    sidebarLevel,
+    currentTopicTab,
+    currentTopic?.id,
+    currentTrack?.id,
+    currentRelease?.scoringSets.length,
+    guideSections.length,
+  ]);
 
   const closeAndNavigate = (
     next: RouteState,
@@ -201,6 +324,7 @@ export const AppShell: React.FC<AppShellProps> = ({
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
     document.body.classList.add('pb-resizing');
+    setIsResizing(true);
 
     const onMove = (ev: PointerEvent) => {
       if (ev.clientX < 120) {
@@ -213,6 +337,7 @@ export const AppShell: React.FC<AppShellProps> = ({
     };
     const cleanup = () => {
       document.body.classList.remove('pb-resizing');
+      setIsResizing(false);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', cleanup);
       window.removeEventListener('pointercancel', cleanup);
@@ -223,10 +348,28 @@ export const AppShell: React.FC<AppShellProps> = ({
   };
 
   const currentThemeMeta = THEMES.find((t) => t.id === theme) ?? THEMES[0];
-  const currentKind = resolveTopicKind(currentTopic?.kind);
-  const currentKindMeta = getTopicKindMeta(currentTopic?.kind);
   const canCompareCurrent = (currentRelease?.runs.length ?? 0) >= 2;
+  const hasCurrentInsights = Boolean(
+    currentRelease?.runs.some(
+      (r) => (r.pipeline?.length ?? 0) > 0 || Boolean(r.tradeoffs) || Boolean(r.approach)
+    )
+  );
   const workbenchEnabled = Boolean(bundle.workbench?.enabled);
+  // 模块页签随课题的数据能力变化：展示型课题没有「评测与对比」，另外两个模块换名
+  const currentModules = currentTrack ? getTopicModules(currentTrack) : [];
+  const moduleLabelOf = (id: 'works' | 'scores' | 'guide') =>
+    currentModules.find((m) => m.id === id)?.label ?? '';
+
+  const currentResultLabel = useMemo(() => {
+    if (route.page !== 'result' || !currentRelease) return undefined;
+    const found = currentRelease.runs.find((r) => r.id === route.runId);
+    if (!found) return undefined;
+    const useCombo =
+      currentRelease.scoringSets.length === 0 ||
+      Boolean(found.pipeline?.length) ||
+      Boolean(found.approach);
+    return useCombo ? found.combo : getRunIdentity(found).primaryTitle;
+  }, [route, currentRelease]);
 
   const renderSidebarInner = (isMobileDrawer: boolean) => (
     <div
@@ -408,7 +551,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                     onChange={(e) => onNavQueryChange(e.target.value)}
                     placeholder="过滤题号或名称..."
                     aria-label="按课题编号或名称搜索"
-                    className="w-full pl-8 pr-2.5 py-1.5 text-[13px] focus:outline-none"
+                    className="w-full pl-8 pr-2.5 py-1.5 text-[13px]"
                     style={{
                       backgroundColor: 'var(--bg-surface)',
                       color: 'var(--ink-primary)',
@@ -426,8 +569,6 @@ export const AppShell: React.FC<AppShellProps> = ({
                   const primaryRelease = topicReleases[0];
                   const hasDraft = primaryRelease?.status === 'draft';
                   const hasPublished = primaryRelease?.status === 'published';
-                  const tKind = resolveTopicKind(topic.kind);
-                  const tKindMeta = getTopicKindMeta(topic.kind);
 
                   return (
                     <a
@@ -505,11 +646,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                         className="mt-1 flex items-center justify-between text-[11.5px] pl-0.5"
                         style={{ color: 'var(--ink-muted)' }}
                       >
-                        <span>
-                          {tKind !== 'benchmark'
-                            ? tKindMeta.label
-                            : `${topic.tracks.length} 档`}
-                        </span>
+                        <span>{getTrackCountLabel(topic)}</span>
                         {topic.isDemo ? (
                           <span style={{ color: 'var(--draft-ink)' }} className="font-medium">
                             结构演示
@@ -523,7 +660,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                             候选草稿
                           </span>
                         ) : (
-                          <span>尚未发布结果</span>
+                          <span>{getEmptyStatusText(topic)}</span>
                         )}
                       </div>
                     </a>
@@ -587,7 +724,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                             border: '1px solid var(--draft-border)',
                           }}
                         >
-                          {currentKindMeta.label} · 示例
+                          结构示例
                         </span>
                       ) : currentTopic.source === 'local' ? (
                         <span
@@ -599,11 +736,11 @@ export const AppShell: React.FC<AppShellProps> = ({
                             border: '1px solid var(--local-border)',
                           }}
                         >
-                          本地 · {currentKindMeta.shortLabel}
+                          本地私有
                         </span>
                       ) : (
                         <span className="text-[11px]" style={{ color: 'var(--ink-muted)' }}>
-                          公开 · {currentKindMeta.shortLabel}
+                          公开课题
                         </span>
                       )}
                     </div>
@@ -632,39 +769,41 @@ export const AppShell: React.FC<AppShellProps> = ({
                     {currentTopic.title}
                   </div>
 
-                  <div className="flex flex-wrap gap-1.5">
-                    {currentTopic.tracks.map((tr) => {
-                      const active = tr.id === currentTrack.id;
-                      return (
-                        <button
-                          key={tr.id}
-                          type="button"
-                          onClick={() =>
-                            closeAndNavigate(
-                              {
-                                page: 'topic',
-                                topicId: currentTopic.id,
-                                trackId: tr.id,
-                                tab: currentTopicTab,
-                              },
-                              { preserveScroll: true }
-                            )
-                          }
-                          className="px-2 py-0.5 font-mono-tabular text-[11.5px] font-bold cursor-pointer transition-colors"
-                          style={{
-                            borderRadius: 'var(--radius-sm)',
-                            border: 'var(--border-w) solid var(--border-card)',
-                            backgroundColor: active
-                              ? 'var(--accent-primary)'
-                              : 'var(--bg-surface)',
-                            color: active ? 'var(--accent-ink)' : 'var(--ink-secondary)',
-                          }}
-                        >
-                          {tr.id} 档
-                        </button>
-                      );
-                    })}
-                  </div>
+                  {currentTopic.tracks.length > 1 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {currentTopic.tracks.map((tr) => {
+                        const active = tr.id === currentTrack.id;
+                        return (
+                          <button
+                            key={tr.id}
+                            type="button"
+                            onClick={() =>
+                              closeAndNavigate(
+                                {
+                                  page: 'topic',
+                                  topicId: currentTopic.id,
+                                  trackId: tr.id,
+                                  tab: currentTopicTab,
+                                },
+                                { preserveScroll: true }
+                              )
+                            }
+                            className="px-2 py-0.5 font-mono-tabular text-[11.5px] font-bold cursor-pointer transition-colors"
+                            style={{
+                              borderRadius: 'var(--radius-sm)',
+                              border: 'var(--border-w) solid var(--border-card)',
+                              backgroundColor: active
+                                ? 'var(--accent-primary)'
+                                : 'var(--bg-surface)',
+                              color: active ? 'var(--accent-ink)' : 'var(--ink-secondary)',
+                            }}
+                          >
+                            {tr.id} 档
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
 
                 {/* Full-height Secondary Module Menu with Liquid Sliding Pill */}
@@ -708,17 +847,22 @@ export const AppShell: React.FC<AppShellProps> = ({
                       fontWeight: currentTopicTab === 'works' ? 700 : 500,
                     }}
                   >
-                    <span>{currentKindMeta.worksLabel}</span>
+                    <span>{moduleLabelOf('works')}</span>
                     <span
                       className="font-mono-tabular text-xs"
                       style={{ color: 'var(--ink-muted)' }}
                     >
                       {currentRelease
-                        ? `${currentRelease.runs.length} ${currentKindMeta.itemUnit}`
-                        : '待发布'}
+                        ? `${currentRelease.runs.length} 份`
+                        : currentIsPresentation
+                          ? '暂无'
+                          : '待发布'}
                     </span>
                   </button>
 
+                  {/* 展示型课题没有评测模块：按钮与其下的评委切换一并隐藏 */}
+                  {!currentIsPresentation && (
+                    <>
                   <button
                     type="button"
                     data-drill-tab="scores"
@@ -743,7 +887,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                       fontWeight: currentTopicTab === 'scores' ? 700 : 500,
                     }}
                   >
-                    <span>{currentKindMeta.analysisLabel}</span>
+                    <span>评测与对比</span>
                     <span
                       className="font-mono-tabular text-xs"
                       style={{ color: 'var(--ink-muted)' }}
@@ -751,7 +895,9 @@ export const AppShell: React.FC<AppShellProps> = ({
                       {currentRelease
                         ? currentRelease.scoringSets.length > 0
                           ? `${currentRelease.scoringSets.length} 评委`
-                          : currentKindMeta.analysisFallbackBadge
+                          : hasCurrentInsights
+                            ? '方案剖析'
+                            : '对照'
                         : '—'}
                     </span>
                   </button>
@@ -808,6 +954,8 @@ export const AppShell: React.FC<AppShellProps> = ({
                       </div>
                     </div>
                   )}
+                    </>
+                  )}
 
                   <button
                     type="button"
@@ -833,21 +981,55 @@ export const AppShell: React.FC<AppShellProps> = ({
                       fontWeight: currentTopicTab === 'guide' ? 700 : 500,
                     }}
                   >
-                    <span>{currentKindMeta.guideLabel}</span>
+                    <span>{moduleLabelOf('guide')}</span>
                     <span
                       className="font-mono-tabular text-xs"
                       style={{ color: 'var(--ink-muted)' }}
                     >
-                      {currentKind === 'collaboration'
-                        ? '编排'
-                        : currentKind === 'solutions'
-                          ? '背景'
-                          : 'Prompt'}
+                      {currentIsPresentation ? '展示型' : 'Prompt'}
                     </span>
                   </button>
+
+                  {/* Sub-anchors: 「课题与复现」平铺分节目录（展示型课题不显示） */}
+                  {!currentIsPresentation && guideSections.length > 0 && (
+                    <div
+                      className={`pb-sub-collapse ${
+                        currentTopicTab === 'guide' ? 'open' : ''
+                      }`}
+                    >
+                      <div className="pb-sub-collapse-inner">
+                        <div
+                          className="ml-3.5 pl-2.5 my-1 flex flex-col gap-0.5"
+                          style={{ borderLeft: '1.5px solid var(--border-card)' }}
+                        >
+                          {guideSections.map((sec) => {
+                            const isCur = activeGuideSection === sec.id;
+                            return (
+                              <button
+                                key={sec.id}
+                                type="button"
+                                onClick={() => jumpToGuideSection(sec.id)}
+                                aria-current={isCur ? 'location' : undefined}
+                                className="text-left px-2 py-1 text-xs rounded hover:bg-[var(--bg-hover)] cursor-pointer truncate transition-colors"
+                                style={{
+                                  color: isCur
+                                    ? 'var(--ink-primary)'
+                                    : 'var(--ink-muted)',
+                                  fontWeight: isCur ? 700 : 500,
+                                  backgroundColor: isCur ? 'var(--bg-hover)' : 'transparent',
+                                }}
+                              >
+                                {sec.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
-                {/* 工具箱（原 Add-ons，按课题形态按需挂载） */}
+                {/* 工具箱（按实际可用能力自动挂载） */}
                 {(canCompareCurrent || workbenchEnabled) && (
                   <div
                     className="mt-auto pt-4 flex flex-col gap-1.5"
@@ -862,25 +1044,23 @@ export const AppShell: React.FC<AppShellProps> = ({
 
                     {canCompareCurrent && (
                       <>
-                        {currentKind === 'benchmark' && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setMobileMenuOpen(false);
-                              onOpenAddon?.('blind', currentTopic.id, currentTrack.id);
-                            }}
-                            className="pb-btn-secondary w-full flex items-center justify-between px-2.5 py-2 text-[13px] font-semibold cursor-pointer"
-                          >
-                            <span className="flex items-center gap-2">
-                              <span
-                                className="h-2 w-2 rounded-full shrink-0"
-                                style={{ backgroundColor: 'var(--dot-primary)' }}
-                              />
-                              盲测 PK
-                            </span>
-                            <span className="font-mono-tabular text-[11px] opacity-65">↗</span>
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMobileMenuOpen(false);
+                            onOpenAddon?.('blind', currentTopic.id, currentTrack.id);
+                          }}
+                          className="pb-btn-secondary w-full flex items-center justify-between px-2.5 py-2 text-[13px] font-semibold cursor-pointer"
+                        >
+                          <span className="flex items-center gap-2">
+                            <span
+                              className="h-2 w-2 rounded-full shrink-0"
+                              style={{ backgroundColor: 'var(--dot-primary)' }}
+                            />
+                            盲测 PK
+                          </span>
+                          <span className="font-mono-tabular text-[11px] opacity-65">↗</span>
+                        </button>
 
                         <button
                           type="button"
@@ -895,7 +1075,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                               className="h-2 w-2 rounded-full shrink-0"
                               style={{ backgroundColor: 'var(--dot-primary)' }}
                             />
-                            {currentKind === 'benchmark' ? '拉帘对比' : '并排 / 拉帘对比'}
+                            拉帘 / 并排对比
                           </span>
                           <span className="font-mono-tabular text-[11px] opacity-65">↗</span>
                         </button>
@@ -949,7 +1129,7 @@ export const AppShell: React.FC<AppShellProps> = ({
         </div>
       </nav>
 
-      {/* Quiet Sidebar Footer: 4 Theme Dots + Local Export */}
+      {/* Quiet Sidebar Footer: Theme switcher (local studio) + Local Export */}
       <div
         className="px-3 py-2.5 flex items-center justify-between gap-2 text-xs shrink-0"
         style={{
@@ -959,32 +1139,38 @@ export const AppShell: React.FC<AppShellProps> = ({
         }}
         title={bundle.preview ? bundle.sourceLabel : '公开静态档案视图'}
       >
-        <div className="flex items-center gap-1.5" role="group" aria-label="切换界面主题">
-          {THEMES.map((item) => {
-            const active = item.id === theme;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onThemeChange(item.id)}
-                title={`${item.label}：${item.description}`}
-                aria-label={`切换主题：${item.label}`}
-                aria-pressed={active}
-                className="h-3.5 w-3.5 rounded-full cursor-pointer transition-transform"
-                style={{
-                  backgroundColor: item.dotColor,
-                  border: `1.5px solid ${active ? 'var(--ink-primary)' : item.ringColor}`,
-                  transform: active ? 'scale(1.22)' : 'scale(1)',
-                  boxShadow: active ? '0 0 0 2px var(--bg-foot)' : 'none',
-                }}
-              />
-            );
-          })}
-        </div>
+        {workbenchEnabled ? (
+          <div className="flex items-center gap-1.5" role="group" aria-label="切换界面主题">
+            {THEMES.map((item) => {
+              const active = item.id === theme;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => onThemeChange(item.id)}
+                  title={`${item.label}：${item.description}`}
+                  aria-label={`切换主题：${item.label}`}
+                  aria-pressed={active}
+                  className="h-3.5 w-3.5 rounded-full cursor-pointer transition-transform"
+                  style={{
+                    backgroundColor: item.dotColor,
+                    border: `1.5px solid ${active ? 'var(--ink-primary)' : item.ringColor}`,
+                    transform: active ? 'scale(1.22)' : 'scale(1)',
+                    boxShadow: active ? '0 0 0 2px var(--bg-foot)' : 'none',
+                  }}
+                />
+              );
+            })}
+          </div>
+        ) : (
+          <span className="text-[11px] truncate">
+            {currentThemeMeta.label} · {bundle.preview ? '预览版' : '公开档案'}
+          </span>
+        )}
 
         <div className="flex items-center gap-2 shrink-0">
-          {!isMobileDrawer && (
-            <span className="font-mono-tabular text-[11px] opacity-75">
+          {!isMobileDrawer && isResizing && (
+            <span className="font-mono-tabular text-[11px] opacity-85">
               {sidebarWidth}px
             </span>
           )}
@@ -998,13 +1184,9 @@ export const AppShell: React.FC<AppShellProps> = ({
               className="font-semibold underline underline-offset-2 cursor-pointer"
               style={{ color: 'var(--ink-primary)' }}
             >
-              导出
+              导出公开包
             </button>
-          ) : (
-            <span className="text-[11px]">
-              {bundle.preview ? '预览' : '公开'}
-            </span>
-          )}
+          ) : null}
         </div>
       </div>
     </div>
@@ -1015,6 +1197,10 @@ export const AppShell: React.FC<AppShellProps> = ({
       className="min-h-screen flex"
       style={{ color: 'var(--ink-primary)' }}
     >
+      <a href="#main-content" className="pb-skip-link">
+        跳到正文
+      </a>
+
       {/* Desktop Collapsible & Resizable Sticky Sidebar */}
       <aside
         className="pb-sidebar-wrap hidden lg:flex shrink-0 sticky top-0 h-screen relative"
@@ -1044,18 +1230,19 @@ export const AppShell: React.FC<AppShellProps> = ({
         )}
       </aside>
 
-      {/* Mobile Drawer Overlay */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div
-            className="fixed inset-0 bg-black/45 backdrop-blur-[2px]"
-            onClick={() => setMobileMenuOpen(false)}
-          />
-          <div className="relative w-[280px] max-w-[85vw] h-full z-10 shadow-2xl">
+      {/* Mobile Drawer Overlay (native top-layer <dialog>) */}
+      <dialog
+        ref={mobileDrawerRef}
+        aria-label="站点课题目录与导航"
+        className="pb-native-dialog pb-dialog-drawer lg:hidden"
+        {...DIALOG_LIGHT_DISMISS_ATTR}
+      >
+        {mobileMenuOpen && (
+          <div className="w-full h-full shadow-2xl">
             {renderSidebarInner(true)}
           </div>
-        </div>
-      )}
+        )}
+      </dialog>
 
       {/* Main Content Column */}
       <div className="flex-1 min-w-0 flex flex-col">
@@ -1139,27 +1326,55 @@ export const AppShell: React.FC<AppShellProps> = ({
               {isTopicRoute && currentTopic && currentTrack && (
                 <>
                   <span>/</span>
-                  <span
-                    className="font-semibold truncate"
-                    style={{ color: 'var(--ink-primary)' }}
-                  >
-                    {currentTopic.id} {currentTopic.title}
-                  </span>
-                  <span>/</span>
-                  <span className="font-mono-tabular">{currentTrack.id} 档</span>
+                  {route.page === 'topic' ? (
+                    <span
+                      className="font-semibold truncate"
+                      style={{ color: 'var(--ink-primary)' }}
+                    >
+                      {currentTopic.id} {currentTopic.title}
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onNavigate({
+                          page: 'topic',
+                          topicId: currentTopic.id,
+                          trackId: currentTrack.id,
+                          tab: currentTopicTab,
+                          setId: activeSet?.id,
+                        })
+                      }
+                      className="hover:underline truncate cursor-pointer"
+                      style={{ color: 'var(--ink-muted)' }}
+                    >
+                      {currentTopic.id} {currentTopic.title}
+                    </button>
+                  )}
+                  {currentTopic.tracks.length > 1 && (
+                    <>
+                      <span>/</span>
+                      <span className="font-mono-tabular">{currentTrack.id} 档</span>
+                    </>
+                  )}
+                  {route.page === 'result' && currentResultLabel && (
+                    <>
+                      <span>/</span>
+                      <span
+                        className="font-semibold truncate"
+                        style={{ color: 'var(--ink-primary)' }}
+                      >
+                        {currentResultLabel}
+                      </span>
+                    </>
+                  )}
                 </>
               )}
             </div>
 
             {collapsed && isTopicRoute && currentTopic && currentTrack && (
               <div className="inline-flex items-center gap-1 ml-2">
-                {(
-                  [
-                    { id: 'works', label: currentKindMeta.worksLabel },
-                    { id: 'scores', label: currentKindMeta.analysisLabel },
-                    { id: 'guide', label: currentKindMeta.guideLabel },
-                  ] as const
-                ).map((item) => (
+                {currentModules.map((item) => (
                   <button
                     key={item.id}
                     type="button"
@@ -1197,7 +1412,9 @@ export const AppShell: React.FC<AppShellProps> = ({
           </div>
 
           <span className="font-mono-tabular text-[11px] shrink-0">
-            {currentThemeMeta.label} · {currentThemeMeta.shortLabel}
+            {workbenchEnabled
+              ? `${currentThemeMeta.label} · ${currentThemeMeta.shortLabel}`
+              : currentThemeMeta.label}
           </span>
         </div>
 

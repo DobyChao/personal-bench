@@ -6,15 +6,17 @@
 
 | Skill 目录 | 负责环节 | 核心产物 |
 | --- | --- | --- |
-| [`pb-create-topic/`](pb-create-topic/SKILL.md) | 交互式新建课题（支持 `横评 / 多模型协作 / 多种解法`） | `<CONTENT_DIR>/local-workspace/topics/<id>.json` |
+| [`pb-create-topic/`](pb-create-topic/SKILL.md) | 一句话出题 + 定制蓝图 `cover.svg` + 快题模板 | `<CONTENT_DIR>/local-workspace/topics/<id>.json` + `<id>.cover.svg` |
+| [`pb-run-matrix/`](pb-run-matrix/SKILL.md) | 生成干净运行包、驱动多组合代跑并自动截图收录 | `local-workspace/kits/`、`runs/` 与草稿 `releases/` |
 | [`pb-add-run/`](pb-add-run/SKILL.md) | 录入交付作品、截图/视频/可交互网页、协作链路与方案取舍 | `<CONTENT_DIR>/local-workspace/releases/<topic>-<track>.json` + `artifacts/` |
 | [`pb-judge-run/`](pb-judge-run/SKILL.md) | 添加独立评委打分集或结构化协作/取舍复盘 | 更新 `releases/<topic>-<track>.json` 中的 `scoringSets` 与 `scores` |
 | [`pb-publish-prep/`](pb-publish-prep/SKILL.md) | 公开导出前的隐私泄露、白名单与主评分预检 | 审计报告 + 脱敏导出核验 |
 
 共享参考与底座：
 - Schema 契约与五条红线：[`_shared/schema.md`](_shared/schema.md)
-- 最小合法 JSON 模板：[`_shared/templates/`](_shared/templates/)
-- 确定性校验脚本：`node scripts/pb-validate.mjs`（每次落盘后自动运行）
+- 蓝图封面 SVG 规范与范例：[`_shared/cover-spec.md`](_shared/cover-spec.md)、[`_shared/covers/`](_shared/covers/)
+- 最小合法 JSON 模板（含快题模板）：[`_shared/templates/`](_shared/templates/)
+- 流水线与校验脚本：`node scripts/pb.mjs`（`doctor` / `kit` / `run` / `ingest`）与 `node scripts/pb-validate.mjs`
 
 ## 如何安装到你自己的 Agent
 
