@@ -133,23 +133,23 @@ export const TrackLeaderboard: React.FC<TrackLeaderboardProps> = ({
   return (
     <div className="space-y-4 min-w-0">
       {/* Concise Short Conclusion & Scoring Attribution Card (A03, A07) */}
-      <div className="rounded-lg border border-[#dcdad1] bg-white p-4 sm:p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] space-y-3">
+      <div className="rounded-lg border border-[var(--border-card)] bg-[var(--bg-surface)] p-4 sm:p-5 shadow-[var(--card-shadow)] space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1.5 max-w-3xl min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-mono-tabular text-xs font-semibold text-[#57554e]">
+              <span className="font-mono-tabular text-xs font-semibold text-[var(--ink-secondary)]">
                 {topic.id}-{track.id} 结论
               </span>
               <ReleaseStateBadge
                 status={release.status}
                 primaryDesignated={isPrimaryDesignated}
               />
-              <span className="font-mono-tabular text-xs text-[#66645d]">
+              <span className="font-mono-tabular text-xs text-[var(--ink-muted)]">
                 {release.date}
               </span>
             </div>
             <p
-              className={`text-sm sm:text-[15.5px] text-[#141413] leading-relaxed font-medium ${
+              className={`text-sm sm:text-[15.5px] text-[var(--ink-primary)] leading-relaxed font-medium ${
                 conclusionExpanded ? '' : 'line-clamp-2 md:line-clamp-none'
               }`}
             >
@@ -159,7 +159,7 @@ export const TrackLeaderboard: React.FC<TrackLeaderboardProps> = ({
               <button
                 type="button"
                 onClick={() => setConclusionExpanded((v) => !v)}
-                className="md:hidden text-xs font-semibold text-[#1d4ed8] cursor-pointer"
+                className="md:hidden text-xs font-semibold text-[var(--dot-local)] cursor-pointer"
               >
                 {conclusionExpanded ? '收起结论' : '展开完整结论'}
               </button>
@@ -176,7 +176,7 @@ export const TrackLeaderboard: React.FC<TrackLeaderboardProps> = ({
                     : [rankedRuns[0].run.id, rankedRuns[1].run.id]
                 )
               }
-              className="hidden sm:inline-flex items-center gap-2 rounded-md border border-[#141413] bg-[#141413] px-3.5 py-2 text-[13px] font-semibold text-white hover:bg-[#2b2b28] transition-colors shrink-0 cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-2 rounded-md border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-3.5 py-2 text-[13px] font-semibold text-[var(--accent-ink)] hover:bg-[var(--accent-hover)] transition-colors shrink-0 cursor-pointer"
             >
               <Columns className="h-4 w-4" />
               {selectedCompareIds.length === 2
@@ -188,16 +188,16 @@ export const TrackLeaderboard: React.FC<TrackLeaderboardProps> = ({
 
         {/* Clean Judge & Standard Bar */}
         {activeSet && (
-          <div className="rounded-md border border-[#e5e3db] bg-[#f8f7f3] px-3.5 py-2.5 space-y-1.5">
+          <div className="rounded-md border border-[var(--border-hairline)] bg-[var(--code-bg)] px-3.5 py-2.5 space-y-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
               <div className="flex items-center gap-2 flex-wrap">
-                <Scale className="h-3.5 w-3.5 text-[#57554e] shrink-0" />
-                <span className="font-semibold text-[#141413]">
+                <Scale className="h-3.5 w-3.5 text-[var(--ink-secondary)] shrink-0" />
+                <span className="font-semibold text-[var(--ink-primary)]">
                   评委：{activeSet.judge}
                   {activeSet.judgeKind === 'agent' ? '（AI 评委）' : ''}
                 </span>
-                <span className="text-[#c8c5ba]">·</span>
-                <span className="text-[#45443f]">
+                <span className="text-[var(--border-strong)]">·</span>
+                <span className="text-[var(--ink-secondary)]">
                   {isPrimaryDesignated
                     ? activeSet.id === release.primarySetId
                       ? '指定主评分'
@@ -207,7 +207,7 @@ export const TrackLeaderboard: React.FC<TrackLeaderboardProps> = ({
               </div>
 
               {release.scoringSets.length > 1 && (
-                <div className="inline-flex items-center gap-1 rounded border border-[#d6d3c9] bg-white p-0.5">
+                <div className="inline-flex items-center gap-1 rounded border border-[var(--border-card)] bg-[var(--bg-surface)] p-0.5">
                   {release.scoringSets.map((set) => {
                     const active = set.id === activeSet.id;
                     const isPrimary = set.id === release.primarySetId;
@@ -218,8 +218,8 @@ export const TrackLeaderboard: React.FC<TrackLeaderboardProps> = ({
                         onClick={() => onSelectScoringSet(set.id)}
                         className={`rounded px-2.5 py-1 text-xs font-medium cursor-pointer ${
                           active
-                            ? 'bg-[#141413] text-white'
-                            : 'text-[#45443f] hover:text-[#141413]'
+                            ? 'bg-[var(--accent-primary)] text-[var(--accent-ink)]'
+                            : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
                         }`}
                       >
                         {set.judge} {isPrimary ? '(主)' : '(补充)'}
@@ -230,18 +230,18 @@ export const TrackLeaderboard: React.FC<TrackLeaderboardProps> = ({
               )}
             </div>
 
-            <details className="text-sm text-[#45443f]">
-              <summary className="cursor-pointer font-medium text-[#1d4ed8] hover:underline select-none inline-flex items-center gap-1 text-[13px]">
+            <details className="text-sm text-[var(--ink-secondary)]">
+              <summary className="cursor-pointer font-medium text-[var(--dot-local)] hover:underline select-none inline-flex items-center gap-1 text-[13px]">
                 <span>查看计分标准与验收环境</span>
               </summary>
-              <div className="mt-2.5 pt-2.5 border-t border-[#e5e3db] space-y-1.5 leading-relaxed text-[13.5px]">
+              <div className="mt-2.5 pt-2.5 border-t border-[var(--border-hairline)] space-y-1.5 leading-relaxed text-[13.5px]">
                 <p>
-                  <strong className="text-[#141413]">采用标准：</strong>
+                  <strong className="text-[var(--ink-primary)]">采用标准：</strong>
                   {activeSet.standard}
                 </p>
                 {activeSet.judgeEnvironment && (
                   <p>
-                    <strong className="text-[#141413]">评委验收环境：</strong>
+                    <strong className="text-[var(--ink-primary)]">评委验收环境：</strong>
                     {activeSet.judgeEnvironment}
                   </p>
                 )}
@@ -253,10 +253,10 @@ export const TrackLeaderboard: React.FC<TrackLeaderboardProps> = ({
 
       {/* Exploratory Sort Strip */}
       {sortState.kind !== 'official' && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#dcdad1] bg-[#faf9f5] px-4 py-2.5 text-sm">
-          <span className="text-[#45443f]">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--border-card)] bg-[var(--bg-rail)] px-4 py-2.5 text-sm">
+          <span className="text-[var(--ink-secondary)]">
             探索排序：
-            <strong className="text-[#141413] ml-1">
+            <strong className="text-[var(--ink-primary)] ml-1">
               {sortState.kind === 'total' ? '总分' : sortState.label}{' '}
               {sortState.dir === 'desc' ? '↓' : '↑'}
             </strong>
@@ -264,7 +264,7 @@ export const TrackLeaderboard: React.FC<TrackLeaderboardProps> = ({
           <button
             type="button"
             onClick={() => setSortState({ kind: 'official' })}
-            className="inline-flex items-center gap-1.5 rounded border border-[#d1cfc6] bg-white px-3 py-1 text-[13px] font-medium text-[#141413] hover:bg-[#f3f2ed] cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded border border-[var(--border-card)] bg-[var(--bg-surface)] px-3 py-1 text-[13px] font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-hover)] cursor-pointer"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             恢复默认排名
@@ -273,10 +273,10 @@ export const TrackLeaderboard: React.FC<TrackLeaderboardProps> = ({
       )}
 
       {/* Spacious Desktop Converged Table (Zero Horizontal Scroll) */}
-      <div className="hidden md:block rounded-lg border border-[#dcdad1] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] overflow-hidden">
+      <div className="hidden md:block rounded-lg border border-[var(--border-card)] bg-[var(--bg-surface)] shadow-[var(--card-shadow)] overflow-hidden">
         <table className="w-full border-collapse text-left">
           <thead>
-            <tr className="border-b border-[#dcdad1] bg-[#fbfaf7] text-[13px] font-semibold text-[#33322e]">
+            <tr className="border-b border-[var(--border-card)] bg-[var(--bg-rail)] text-[13px] font-semibold text-[var(--ink-secondary)]">
               <th className="py-3 pl-5 pr-2 w-14">名次</th>
               <th className="py-3 px-2 w-14 text-center" title="勾选两项并排对照作品">
                 对照
@@ -293,7 +293,7 @@ export const TrackLeaderboard: React.FC<TrackLeaderboardProps> = ({
                         : { kind: 'official' }
                     )
                   }
-                  className="inline-flex items-center gap-1 hover:text-[#1d4ed8] cursor-pointer"
+                  className="inline-flex items-center gap-1 hover:text-[var(--dot-local)] cursor-pointer"
                 >
                   <span>总分</span>
                   <ArrowUpDown className="h-3.5 w-3.5 opacity-60" />
@@ -308,7 +308,7 @@ export const TrackLeaderboard: React.FC<TrackLeaderboardProps> = ({
                     key={dim.id}
                     title={dim.label}
                     className={`py-3 px-3 w-[98px] ${
-                      idx === 0 ? 'border-l border-[#e2e0d8]' : ''
+                      idx === 0 ? 'border-l border-[var(--border-hairline)]' : ''
                     }`}
                   >
                     <button
@@ -316,17 +316,17 @@ export const TrackLeaderboard: React.FC<TrackLeaderboardProps> = ({
                       onClick={() => toggleDimSort(dim.id, dim.label)}
                       className="inline-flex flex-col items-start text-left group cursor-pointer"
                     >
-                      <span className="inline-flex items-center gap-1 group-hover:text-[#1d4ed8] whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1 group-hover:text-[var(--dot-local)] whitespace-nowrap">
                         <span>{dim.shortLabel}</span>
                         {isSorted ? (
                           sortState.dir === 'desc' ? (
-                            <ArrowDown className="h-3.5 w-3.5 text-[#1d4ed8]" />
+                            <ArrowDown className="h-3.5 w-3.5 text-[var(--dot-local)]" />
                           ) : (
-                            <ArrowUp className="h-3.5 w-3.5 text-[#1d4ed8]" />
+                            <ArrowUp className="h-3.5 w-3.5 text-[var(--dot-local)]" />
                           )
                         ) : null}
                       </span>
-                      <span className="font-mono-tabular text-xs font-normal text-[#66645d]">
+                      <span className="font-mono-tabular text-xs font-normal text-[var(--ink-muted)]">
                         /{dim.max}
                       </span>
                     </button>
@@ -338,7 +338,7 @@ export const TrackLeaderboard: React.FC<TrackLeaderboardProps> = ({
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-[#eae8e1] text-sm">
+          <tbody className="divide-y divide-[var(--border-hairline)] text-sm">
             {orderedRuns.map(({ run, officialRank, scoreEntry }) => {
               const isChecked = selectedCompareIds.includes(run.id);
               const isSelectedDetail = activeRunId === run.id;
@@ -349,10 +349,10 @@ export const TrackLeaderboard: React.FC<TrackLeaderboardProps> = ({
                   onClick={() => onSelectRunDetail(run)}
                   className={`group transition-colors cursor-pointer ${
                     isSelectedDetail
-                      ? 'bg-[#eff4ff]/80'
+                      ? 'bg-[var(--local-bg)]/80'
                       : isChecked
-                        ? 'bg-[#f8faff]'
-                        : 'hover:bg-[#f7f6f2]'
+                        ? 'bg-[var(--local-bg)]'
+                        : 'hover:bg-[var(--bg-foot)]'
                   }`}
                 >
                   <td className="py-4 pl-5 pr-2 align-middle">
@@ -370,10 +370,10 @@ export const TrackLeaderboard: React.FC<TrackLeaderboardProps> = ({
                       type="button"
                       aria-label={`选择 ${run.combo} 参与作品对照`}
                       aria-pressed={isChecked}
-                      className="inline-flex items-center justify-center rounded p-1.5 text-[#66645d] hover:text-[#1d4ed8] cursor-pointer"
+                      className="inline-flex items-center justify-center rounded p-1.5 text-[var(--ink-muted)] hover:text-[var(--dot-local)] cursor-pointer"
                     >
                       {isChecked ? (
-                        <CheckSquare className="h-4 w-4 text-[#1d4ed8]" />
+                        <CheckSquare className="h-4 w-4 text-[var(--dot-local)]" />
                       ) : (
                         <Square className="h-4 w-4" />
                       )}
@@ -383,7 +383,7 @@ export const TrackLeaderboard: React.FC<TrackLeaderboardProps> = ({
                   <td className="py-4 px-3 align-middle">
                     <SubjectIdentityChip run={run} />
                     {getZeroOrFailReason(run, scoreEntry) && (
-                      <div className="mt-1 pl-4.5 text-xs text-[#b42318]">
+                      <div className="mt-1 pl-4.5 text-xs text-[var(--fail-ink)]">
                         原因：{getZeroOrFailReason(run, scoreEntry)}
                       </div>
                     )}
@@ -396,15 +396,15 @@ export const TrackLeaderboard: React.FC<TrackLeaderboardProps> = ({
                   <td className="py-4 px-3 align-middle">
                     {typeof scoreEntry?.total === 'number' ? (
                       <div className="flex items-baseline gap-0.5">
-                        <span className="font-mono-tabular text-xl font-bold text-[#141413]">
+                        <span className="font-mono-tabular text-xl font-bold text-[var(--ink-primary)]">
                           {scoreEntry.total}
                         </span>
-                        <span className="font-mono-tabular text-xs text-[#66645d]">
+                        <span className="font-mono-tabular text-xs text-[var(--ink-muted)]">
                           /100
                         </span>
                       </div>
                     ) : (
-                      <span className="text-xs text-[#78756b]">未出结果</span>
+                      <span className="text-xs text-[var(--ink-muted)]">未出结果</span>
                     )}
                   </td>
 
@@ -418,31 +418,31 @@ export const TrackLeaderboard: React.FC<TrackLeaderboardProps> = ({
                         ? Math.max(0, Math.min(1, val / dim.max))
                         : null;
 
-                    let barColor = '#334155';
+                    let barColor = 'var(--bar-fill)';
                     if (ratio !== null) {
-                      if (ratio >= 0.8) barColor = '#1e40af';
-                      else if (ratio < 0.55) barColor = '#dc2626';
+                      if (ratio >= 0.8) barColor = 'var(--local-ink)';
+                      else if (ratio < 0.55) barColor = 'var(--fail-ink)';
                     }
 
                     return (
                       <td
                         key={dim.id}
                         className={`py-4 px-3 align-middle ${
-                          idx === 0 ? 'border-l border-[#eae8e1]' : ''
+                          idx === 0 ? 'border-l border-[var(--border-hairline)]' : ''
                         }`}
                       >
                         {typeof val === 'number' ? (
                           <div className="w-full max-w-[76px]">
                             <div className="flex items-baseline justify-between gap-1">
-                              <span className="font-mono-tabular text-[14.5px] font-semibold text-[#141413]">
+                              <span className="font-mono-tabular text-[14.5px] font-semibold text-[var(--ink-primary)]">
                                 {val}
                               </span>
-                              <span className="font-mono-tabular text-xs text-[#7a7870]">
+                              <span className="font-mono-tabular text-xs text-[var(--ink-muted)]">
                                 /{dim.max}
                               </span>
                             </div>
                             {ratio !== null && (
-                              <div className="mt-1.5 h-1 w-full rounded-full bg-[#e6e4dc] overflow-hidden">
+                              <div className="mt-1.5 h-1 w-full rounded-full bg-[var(--border-hairline)] overflow-hidden">
                                 <div
                                   className="h-full rounded-full"
                                   style={{
@@ -454,7 +454,7 @@ export const TrackLeaderboard: React.FC<TrackLeaderboardProps> = ({
                             )}
                           </div>
                         ) : (
-                          <span className="font-mono-tabular text-sm text-[#8a8880]">
+                          <span className="font-mono-tabular text-sm text-[var(--ink-muted)]">
                             —
                           </span>
                         )}
@@ -463,7 +463,7 @@ export const TrackLeaderboard: React.FC<TrackLeaderboardProps> = ({
                   })}
 
                   <td className="py-4 pl-2 pr-5 text-right align-middle">
-                    <ChevronRight className="h-4 w-4 inline text-[#78756b] group-hover:text-[#141413]" />
+                    <ChevronRight className="h-4 w-4 inline text-[var(--ink-muted)] group-hover:text-[var(--ink-primary)]" />
                   </td>
                 </tr>
               );
@@ -481,7 +481,7 @@ export const TrackLeaderboard: React.FC<TrackLeaderboardProps> = ({
           return (
             <article
               key={run.id}
-              className="rounded-lg border border-[#dcdad1] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] space-y-3.5"
+              className="rounded-lg border border-[var(--border-card)] bg-[var(--bg-surface)] p-4 shadow-[var(--card-shadow)] space-y-3.5"
               style={{ borderLeftWidth: '3px', borderLeftColor: swatch.solid }}
             >
               <div className="flex items-start justify-between gap-2">
@@ -493,26 +493,26 @@ export const TrackLeaderboard: React.FC<TrackLeaderboardProps> = ({
                 <div className="flex flex-col items-end shrink-0 gap-1">
                   {typeof scoreEntry?.total === 'number' ? (
                     <div className="font-mono-tabular flex items-baseline gap-0.5">
-                      <span className="text-[22px] font-bold text-[#141413]">
+                      <span className="text-[22px] font-bold text-[var(--ink-primary)]">
                         {scoreEntry.total}
                       </span>
-                      <span className="text-xs text-[#66645d]">/100</span>
+                      <span className="text-xs text-[var(--ink-muted)]">/100</span>
                     </div>
                   ) : (
-                    <span className="text-xs text-[#78756b]">未出结果</span>
+                    <span className="text-xs text-[var(--ink-muted)]">未出结果</span>
                   )}
                   <StatusBadge status={run.p0} />
                 </div>
               </div>
 
               {getZeroOrFailReason(run, scoreEntry) && (
-                <p className="text-[13px] text-[#b42318] bg-[#fef2f2] border border-[#f7c7c3] rounded px-3 py-1.5">
+                <p className="text-[13px] text-[var(--fail-ink)] bg-[var(--fail-bg)] border border-[var(--fail-border)] rounded px-3 py-1.5">
                   原因：{getZeroOrFailReason(run, scoreEntry)}
                 </p>
               )}
 
               {scoreEntry?.headline && (
-                <p className="text-[13.5px] text-[#45443f] leading-relaxed bg-[#faf9f5] border border-[#eae8e1] rounded px-3 py-2">
+                <p className="text-[13.5px] text-[var(--ink-secondary)] leading-relaxed bg-[var(--bg-rail)] border border-[var(--border-hairline)] rounded px-3 py-2">
                   {scoreEntry.headline}
                 </p>
               )}
@@ -525,16 +525,16 @@ export const TrackLeaderboard: React.FC<TrackLeaderboardProps> = ({
                     return (
                       <div key={d.id} className="space-y-1 min-w-0">
                         <div className="flex items-baseline justify-between text-[13px] gap-1">
-                          <span className="text-[#45443f] truncate">
+                          <span className="text-[var(--ink-secondary)] truncate">
                             {SHORT_DIM_LABELS[d.label] ?? d.label}
                           </span>
-                          <span className="font-mono-tabular font-semibold text-[#141413] shrink-0">
+                          <span className="font-mono-tabular font-semibold text-[var(--ink-primary)] shrink-0">
                             {d.score}/{d.max}
                           </span>
                         </div>
-                        <div className="h-1.5 w-full rounded-full bg-[#efeee9] overflow-hidden">
+                        <div className="h-1.5 w-full rounded-full bg-[var(--bg-subtle)] overflow-hidden">
                           <div
-                            className="h-full rounded-full bg-[#334155]"
+                            className="h-full rounded-full bg-[var(--bar-fill)]"
                             style={{ width: `${pct}%` }}
                           />
                         </div>
@@ -544,18 +544,18 @@ export const TrackLeaderboard: React.FC<TrackLeaderboardProps> = ({
                 </div>
               )}
 
-              <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#eae8e1]">
+              <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[var(--border-hairline)]">
                 <button
                   type="button"
                   onClick={() => onToggleCompare(run.id)}
                   className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-2 text-[13px] font-medium cursor-pointer ${
                     isChecked
-                      ? 'border-[#1d4ed8] bg-[#eff4ff] text-[#1e3a8a]'
-                      : 'border-[#d1cfc6] bg-white text-[#33322e]'
+                      ? 'border-[var(--dot-local)] bg-[var(--local-bg)] text-[var(--local-ink)]'
+                      : 'border-[var(--border-card)] bg-[var(--bg-surface)] text-[var(--ink-secondary)]'
                   }`}
                 >
                   {isChecked ? (
-                    <CheckSquare className="h-4 w-4 text-[#1d4ed8]" />
+                    <CheckSquare className="h-4 w-4 text-[var(--dot-local)]" />
                   ) : (
                     <Square className="h-4 w-4" />
                   )}
@@ -565,7 +565,7 @@ export const TrackLeaderboard: React.FC<TrackLeaderboardProps> = ({
                 <button
                   type="button"
                   onClick={() => onSelectRunDetail(run)}
-                  className="inline-flex items-center gap-1 rounded-md border border-[#141413] bg-[#141413] px-3.5 py-2 text-[13px] font-semibold text-white cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-md border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-3.5 py-2 text-[13px] font-semibold text-[var(--accent-ink)] cursor-pointer"
                 >
                   <span>详情与作品</span>
                   <ChevronRight className="h-4 w-4" />

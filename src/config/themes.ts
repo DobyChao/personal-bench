@@ -10,7 +10,7 @@ export interface ThemeMeta {
   description: string;
 }
 
-export const DEFAULT_THEME: ThemeId = 'risograph';
+export const DEFAULT_THEME: ThemeId = 'paper';
 
 export const THEMES: ThemeMeta[] = [
   {

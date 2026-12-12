@@ -523,7 +523,10 @@ function personalBenchDataPlugin(
       attachMiddleware(server.middlewares);
       server.watcher.add(contentDataDir);
       if (enableWorkbench) {
-        server.watcher.add(localPaths.workspaceRoot);
+        // 只监听 Studio 实际读取的三个数据目录，不递归监听整个 local-workspace：
+        // runs/<题>/<档>/<组合>/work/ 是受试自备的源码树（venv、克隆仓库），一组就有几十万个文件，
+        // chokidar 逐个挂 fs.watch 会把事件循环和内存吃光，页面请求全部堵死。
+        server.watcher.add([localPaths.topicsDir, localPaths.releasesDir, localPaths.artifactsDir]);
       }
       const reloadIfData = (changed: string) => {
         const resolved = path.resolve(changed);

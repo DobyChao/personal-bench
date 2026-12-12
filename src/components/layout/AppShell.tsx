@@ -1139,34 +1139,28 @@ export const AppShell: React.FC<AppShellProps> = ({
         }}
         title={bundle.preview ? bundle.sourceLabel : '公开静态档案视图'}
       >
-        {workbenchEnabled ? (
-          <div className="flex items-center gap-1.5" role="group" aria-label="切换界面主题">
-            {THEMES.map((item) => {
-              const active = item.id === theme;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => onThemeChange(item.id)}
-                  title={`${item.label}：${item.description}`}
-                  aria-label={`切换主题：${item.label}`}
-                  aria-pressed={active}
-                  className="h-3.5 w-3.5 rounded-full cursor-pointer transition-transform"
-                  style={{
-                    backgroundColor: item.dotColor,
-                    border: `1.5px solid ${active ? 'var(--ink-primary)' : item.ringColor}`,
-                    transform: active ? 'scale(1.22)' : 'scale(1)',
-                    boxShadow: active ? '0 0 0 2px var(--bg-foot)' : 'none',
-                  }}
-                />
-              );
-            })}
-          </div>
-        ) : (
-          <span className="text-[11px] truncate">
-            {currentThemeMeta.label} · {bundle.preview ? '预览版' : '公开档案'}
-          </span>
-        )}
+        <div className="flex items-center gap-1.5" role="group" aria-label="切换界面主题">
+          {THEMES.map((item) => {
+            const active = item.id === theme;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onThemeChange(item.id)}
+                title={`${item.label}：${item.description}`}
+                aria-label={`切换主题：${item.label}`}
+                aria-pressed={active}
+                className="h-3.5 w-3.5 rounded-full cursor-pointer transition-transform"
+                style={{
+                  backgroundColor: item.dotColor,
+                  border: `1.5px solid ${active ? 'var(--ink-primary)' : item.ringColor}`,
+                  transform: active ? 'scale(1.22)' : 'scale(1)',
+                  boxShadow: active ? '0 0 0 2px var(--bg-foot)' : 'none',
+                }}
+              />
+            );
+          })}
+        </div>
 
         <div className="flex items-center gap-2 shrink-0">
           {!isMobileDrawer && isResizing && (
@@ -1186,7 +1180,11 @@ export const AppShell: React.FC<AppShellProps> = ({
             >
               导出公开包
             </button>
-          ) : null}
+          ) : (
+            <span className="text-[11px] truncate">
+              {currentThemeMeta.label}
+            </span>
+          )}
         </div>
       </div>
     </div>

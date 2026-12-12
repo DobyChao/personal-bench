@@ -55,8 +55,8 @@ export const ComparePage: React.FC<ComparePageProps> = ({
 
   if (!release || ranked.length < 2) {
     return (
-      <div className="rounded-lg border border-[#dcdad1] bg-white p-6 space-y-3">
-        <h1 className="text-lg font-bold text-[#141413]">
+      <div className="rounded-lg border border-[var(--border-card)] bg-[var(--bg-surface)] p-6 space-y-3">
+        <h1 className="text-lg font-bold text-[var(--ink-primary)]">
           {topic.id}-{track.id} 尚未发布可供对照的两份结果
         </h1>
         <button
@@ -64,7 +64,7 @@ export const ComparePage: React.FC<ComparePageProps> = ({
           onClick={() =>
             onNavigate({ page: 'topic', topicId: topic.id, trackId: track.id })
           }
-          className="inline-flex items-center gap-1.5 rounded border border-[#141413] bg-[#141413] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-ink)] cursor-pointer"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           返回课题页
@@ -93,7 +93,7 @@ export const ComparePage: React.FC<ComparePageProps> = ({
               setId: activeSet?.id,
             })
           }
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#33322e] hover:text-[#1d4ed8] cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--ink-secondary)] hover:text-[var(--dot-local)] cursor-pointer"
         >
           <ArrowLeft className="h-4 w-4" />
           返回 {topic.id}-{track.id} 评测榜单

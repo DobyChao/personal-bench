@@ -54,14 +54,10 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
       >
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1
-              className="text-2xl font-bold tracking-tight sm:text-[28px]"
-              style={{ color: 'var(--ink-primary)' }}
-            >
-              评测题库
-            </h1>
+            <div className="pb-eyebrow mb-2">按编号或名称检索</div>
+            <h1 className="pb-display">评测题库</h1>
             <p
-              className="mt-1.5 max-w-[600px] text-[15.5px]"
+              className="mt-2.5 max-w-[600px] text-[15.5px] leading-relaxed"
               style={{ color: 'var(--ink-secondary)' }}
             >
               按课题编号或名称搜索，点开任意封面进入钻取式作品展厅、独立评分与复现标准。
@@ -81,7 +77,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
         </div>
         {/* 搜索栏与下方封面架同宽 */}
         <div className="relative w-full">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#66645d]" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]" />
           <input
             ref={searchRef}
             type="search"
@@ -89,17 +85,17 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
             onChange={(e) => onQueryChange(e.target.value)}
             placeholder={compact ? PLACEHOLDER_SHORT : PLACEHOLDER}
             aria-label="按课题名称或编号搜索"
-            className="h-11 w-full rounded-[10px] border border-[#cbc8be] bg-white pl-10 pr-4 text-[15px] leading-normal text-[#141413] placeholder:text-[#66645d] focus:border-[#1d4ed8] focus:outline-none"
+            className="h-11 w-full rounded-[10px] border border-[var(--border-strong)] bg-[var(--bg-surface)] pl-10 pr-4 text-[15px] leading-normal text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--dot-local)] focus:outline-none"
           />
         </div>
       </header>
 
       <p
         role="status"
-        className="mb-3.5 text-xs tracking-[0.02em] text-[#66645d]"
+        className="mb-3.5 text-xs tracking-[0.02em] text-[var(--ink-muted)]"
       >
         显示{' '}
-        <b className="font-mono-tabular font-semibold text-[#141413]">
+        <b className="font-mono-tabular font-semibold text-[var(--ink-primary)]">
           {matchedTopics.length}
         </b>{' '}
         <span className="font-mono-tabular">/ {bundle.topics.length}</span> 道课题
@@ -121,18 +117,18 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
         ) : (
           <div
             role="status"
-            className="rounded-[14px] border border-dashed border-[#cbc8be] bg-white px-6 py-11 text-center"
+            className="rounded-[14px] border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] px-6 py-11 text-center"
           >
-            <div className="text-base font-semibold text-[#141413]">
+            <div className="text-base font-semibold text-[var(--ink-primary)]">
               未找到匹配「{query}」的课题
             </div>
-            <p className="mt-1 text-sm text-[#66645d]">
+            <p className="mt-1 text-sm text-[var(--ink-muted)]">
               可以试试课题编号（如 E01）或名称里的关键词。
             </p>
             <button
               type="button"
               onClick={clearQuery}
-              className="mt-4 cursor-pointer rounded-lg border border-[#dcdad1] bg-[#f6f5f1] px-4 py-2 text-sm font-semibold text-[#45443f] hover:bg-[#efeee9]"
+              className="mt-4 cursor-pointer rounded-lg border border-[var(--border-card)] bg-[var(--bg-canvas)] px-4 py-2 text-sm font-semibold text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)]"
             >
               清空搜索词
             </button>

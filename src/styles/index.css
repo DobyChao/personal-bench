@@ -1,10 +1,102 @@
-@import "tailwindcss";
+/* 扫描范围限定为 src/（路径相对本文件）。Tailwind 默认会扫整个工作区，
+   非源码文本里的词会被当成类名生成样式，跟着混进公开构建。 */
+@import "tailwindcss" source("../");
 
 /* =========================================================================
-   4 DISTINCT DESIGN LANGUAGES (Risograph [default], Hardware, Nordic, Paper)
+   4 DISTINCT DESIGN LANGUAGES (Paper [default], Risograph, Hardware, Nordic)
    ========================================================================= */
 
+/* Paper Baseline (Original Carbon) — 默认主题，:root 兜底同值以免 JS 未执行时闪色 */
 :root,
+[data-theme="paper"] {
+  color-scheme: light;
+  --bg-canvas: #f6f5f1;
+  --bg-pattern: none;
+  --bg-size: auto;
+  --bg-rail: #fbfaf7;
+  --bg-surface: #ffffff;
+  --bg-subtle: #efeee9;
+  --bg-hover: #f3f2ed;
+  --bg-foot: #f3f2ec;
+  --preview-well: #efeee9;
+
+  --code-bg: #f8f7f3;
+  --code-head: #efeee9;
+  --code-border: #e2e0d8;
+  --code-ink: #141413;
+  --code-muted: #66645d;
+  --scrollbar-thumb: #78756b;
+  --scrollbar-track: #efeee9;
+
+  --pill-bg: #eae8e0;
+  --pill-border: rgba(20, 20, 19, 0.06);
+  --pill-shadow: none;
+
+  --border-hairline: #e2e0d8;
+  --border-card: #dcdad1;
+  --border-strong: #cbc8be;
+  --border-w: 1px;
+
+  --ink-primary: #141413;
+  --ink-secondary: #45443f;
+  --ink-muted: #66645d;
+
+  --accent-primary: #141413;
+  --accent-ink: #ffffff;
+  --accent-soft: #eff4ff;
+  --dot-primary: #d97706;
+  --dot-local: #1d4ed8;
+
+  --local-bg: #eff4ff;
+  --local-ink: #1e3a8a;
+  --local-border: #bfdbfe;
+
+  --cover-bg: #141413;
+  --cover-ink: #f7f7f5;
+  --cover-accent: #f6b73c;
+  --bar-fill: #334155;
+
+  --radius-lg: 12px;
+  --radius-md: 8px;
+  --radius-sm: 6px;
+  --card-shadow: 0 1px 2px rgba(20, 20, 19, 0.04);
+  --card-hover-shadow: 0 16px 34px -18px rgba(20, 20, 19, 0.26);
+  --card-hover-transform: translateY(-3px);
+  --btn-shadow: none;
+  --head-rule: 1px solid #dcdad1;
+
+  --pass-ink: #0f6338;
+  --pass-bg: #eaf6ef;
+  --pass-border: #b7e1c8;
+  --fail-ink: #b42318;
+  --fail-bg: #fef2f2;
+  --fail-border: #f7c7c3;
+  --draft-ink: #854d0e;
+  --draft-bg: #fef9ec;
+  --draft-border: #f0d399;
+
+  --media-well: #141413;
+  --accent-hover: #2b2b28;
+
+  /* — 视觉改版新增：编辑级层次令牌 — */
+  /* signal：唯一的高饱和锚点，用于课题色条、冠军标记、当前焦点 */
+  --signal: #b45309;
+  --signal-soft: #fffbeb;
+  --signal-border: #fde68a;
+  --signal-ink: #92400e;
+  /* 字号阶梯：display > title > heading > body > meta，拉开扫视层级 */
+  --text-display: 2rem;
+  --text-title: 1.375rem;
+  --text-heading: 1.0625rem;
+  --text-body: 0.90625rem;
+  --text-meta: 0.8125rem;
+  /* 景深：卡片分层，raised 用于可交互主卡 */
+  --shadow-raised: 0 1px 2px rgba(20, 20, 19, 0.05), 0 8px 24px -12px rgba(20, 20, 19, 0.12);
+  --shadow-pop: 0 2px 4px rgba(20, 20, 19, 0.06), 0 18px 40px -16px rgba(20, 20, 19, 0.22);
+  /* 强调边：卡片左侧色条宽度 */
+  --rule-accent: 3px;
+}
+
 [data-theme="risograph"] {
   color-scheme: light;
   --bg-canvas: #faf7f2;
@@ -73,6 +165,26 @@
   --draft-bg: #fef9ec;
   --draft-border: #f0d399;
 
+  --media-well: #141413;
+  --accent-hover: #1e3a8a;
+
+  /* — 视觉改版新增：编辑级层次令牌 — */
+  --signal: #e0533c;
+  --signal-soft: #fdf0ed;
+  --signal-border: #f7c7bd;
+  --signal-ink: #b03a26;
+  --text-display: 2rem;
+  --text-title: 1.375rem;
+  --text-heading: 1.0625rem;
+  --text-body: 0.90625rem;
+  --text-meta: 0.8125rem;
+  --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.06), 0 8px 24px -12px rgba(0, 0, 0, 0.16);
+  --shadow-pop: 0 2px 4px rgba(0, 0, 0, 0.08), 0 18px 40px -16px rgba(0, 0, 0, 0.28);
+  --rule-accent: 3px;
+}
+
+/* 全局共享、与主题无关的排版与动效令牌（各主题块不再重复声明） */
+:root {
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
 
@@ -139,6 +251,33 @@
   --card-hover-transform: translateY(-2px);
   --btn-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 2px 0 #b8b5ab;
   --head-rule: 1px solid #c6c4bb;
+
+  --pass-ink: #0f6338;
+  --pass-bg: #eaf6ef;
+  --pass-border: #b7e1c8;
+  --fail-ink: #b42318;
+  --fail-bg: #fef2f2;
+  --fail-border: #f7c7c3;
+  --draft-ink: #854d0e;
+  --draft-bg: #fef9ec;
+  --draft-border: #f0d399;
+
+  --media-well: #141413;
+  --accent-hover: #e04400;
+
+  /* — 视觉改版新增：编辑级层次令牌 — */
+  --signal: #ff4d00;
+  --signal-soft: #fff5f0;
+  --signal-border: #ffd0bd;
+  --signal-ink: #c2410c;
+  --text-display: 2rem;
+  --text-title: 1.375rem;
+  --text-heading: 1.0625rem;
+  --text-body: 0.90625rem;
+  --text-meta: 0.8125rem;
+  --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.06), 0 8px 24px -12px rgba(0, 0, 0, 0.16);
+  --shadow-pop: 0 2px 4px rgba(0, 0, 0, 0.08), 0 18px 40px -16px rgba(0, 0, 0, 0.28);
+  --rule-accent: 3px;
 }
 
 /* 4. Nordic Night (Midnight Ice Glass) */
@@ -211,65 +350,23 @@
   --draft-ink: #fbbf24;
   --draft-bg: rgba(245, 158, 11, 0.14);
   --draft-border: rgba(251, 191, 36, 0.32);
-}
 
-/* Paper Baseline (Original Carbon) */
-[data-theme="paper"] {
-  color-scheme: light;
-  --bg-canvas: #f6f5f1;
-  --bg-pattern: none;
-  --bg-size: auto;
-  --bg-rail: #fbfaf7;
-  --bg-surface: #ffffff;
-  --bg-subtle: #efeee9;
-  --bg-hover: #f3f2ed;
-  --bg-foot: #f3f2ec;
-  --preview-well: #efeee9;
+  --media-well: #05080c;
+  --accent-hover: #7dd3fc;
 
-  --code-bg: #f8f7f3;
-  --code-head: #efeee9;
-  --code-border: #e2e0d8;
-  --code-ink: #141413;
-  --code-muted: #66645d;
-  --scrollbar-thumb: #78756b;
-  --scrollbar-track: #efeee9;
-
-  --pill-bg: #eae8e0;
-  --pill-border: rgba(20, 20, 19, 0.06);
-  --pill-shadow: none;
-
-  --border-hairline: #e2e0d8;
-  --border-card: #dcdad1;
-  --border-strong: #cbc8be;
-  --border-w: 1px;
-
-  --ink-primary: #141413;
-  --ink-secondary: #45443f;
-  --ink-muted: #66645d;
-
-  --accent-primary: #141413;
-  --accent-ink: #ffffff;
-  --accent-soft: #eff4ff;
-  --dot-primary: #d97706;
-  --dot-local: #1d4ed8;
-
-  --local-bg: #eff4ff;
-  --local-ink: #1e3a8a;
-  --local-border: #bfdbfe;
-
-  --cover-bg: #141413;
-  --cover-ink: #f7f7f5;
-  --cover-accent: #f6b73c;
-  --bar-fill: #334155;
-
-  --radius-lg: 12px;
-  --radius-md: 8px;
-  --radius-sm: 6px;
-  --card-shadow: 0 1px 2px rgba(20, 20, 19, 0.04);
-  --card-hover-shadow: 0 16px 34px -18px rgba(20, 20, 19, 0.26);
-  --card-hover-transform: translateY(-3px);
-  --btn-shadow: none;
-  --head-rule: 1px solid #dcdad1;
+  /* — 视觉改版新增：编辑级层次令牌 — */
+  --signal: #fbbf24;
+  --signal-soft: rgba(245, 158, 11, 0.14);
+  --signal-border: rgba(251, 191, 36, 0.32);
+  --signal-ink: #fbbf24;
+  --text-display: 2rem;
+  --text-title: 1.375rem;
+  --text-heading: 1.0625rem;
+  --text-body: 0.90625rem;
+  --text-meta: 0.8125rem;
+  --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.06), 0 8px 24px -12px rgba(0, 0, 0, 0.16);
+  --shadow-pop: 0 2px 4px rgba(0, 0, 0, 0.08), 0 18px 40px -16px rgba(0, 0, 0, 0.28);
+  --rule-accent: 3px;
 }
 
 *,
@@ -387,6 +484,127 @@ body.pb-resizing * {
 
 .pb-card-interactive:hover {
   box-shadow: var(--card-hover-shadow);
+}
+
+/* — 视觉改版：编辑级层次原语 — */
+
+/* 眉标：小字号 + 字距，作为大标题的引子 */
+.pb-eyebrow {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+}
+
+/* 展示级标题：首屏唯一的大字号锚点 */
+.pb-display {
+  font-size: var(--text-display);
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+  color: var(--ink-primary);
+  text-wrap: balance;
+  /* 中文按词断行：避免「模/型」这类把双字词拆开 */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 640px) {
+  .pb-display {
+    font-size: 2.25rem;
+  }
+}
+
+/* 章节标题：带左侧短竖线，与正文区分 */
+.pb-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.625rem;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.pb-section-title {
+  font-size: var(--text-heading);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ink-primary);
+}
+
+/* 主卡：抬升阴影，用于首屏最重要的对象 */
+.pb-card-raised {
+  background-color: var(--bg-surface);
+  border: var(--border-w) solid var(--border-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-raised);
+  transition:
+    box-shadow 240ms var(--ease-out),
+    border-color 200ms ease;
+}
+
+.pb-card-raised:hover {
+  box-shadow: var(--shadow-pop);
+  border-color: var(--border-strong);
+}
+
+/* 课题色条：卡片左侧的高饱和锚点 */
+.pb-accent-rule {
+  position: relative;
+}
+
+.pb-accent-rule::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: var(--rule-accent);
+  background-color: var(--signal);
+  border-start-start-radius: var(--radius-lg);
+  border-end-start-radius: var(--radius-lg);
+}
+
+/* 数据带：首屏右侧的量化概览，填补空置并提供信息价值 */
+.pb-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding-inline-start: 1rem;
+  border-inline-start: 1px solid var(--border-hairline);
+}
+
+.pb-stat-value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--ink-primary);
+}
+
+.pb-stat-label {
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+/* 榜单行：分数为视觉主体，名次与色块退后 */
+.pb-rank-row {
+  display: block;
+  background-color: var(--bg-surface);
+  transition: background-color 160ms ease;
+}
+
+.pb-rank-row:hover {
+  background-color: var(--bg-foot);
+}
+
+.pb-score {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink-primary);
 }
 
 .pb-btn-primary {
@@ -651,130 +869,6 @@ dialog.pb-native-dialog.pb-dialog-drawer[open] {
 dialog.pb-native-dialog.pb-dialog-drawer::backdrop {
   background: rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(2px);
-}
-
-/* =========================================================================
-   THEME BRIDGE FOR EXISTING UTILITY CLASSES (Ensures 100% dark/theme safety)
-   ========================================================================= */
-
-[data-theme="nordic"] .bg-white,
-[data-theme="nordic"] .bg-\[\#ffffff\],
-[data-theme="nordic"] .bg-\[\#fbfaf7\],
-[data-theme="nordic"] .bg-\[\#faf9f5\],
-[data-theme="nordic"] .bg-\[\#f8f7f3\],
-[data-theme="nordic"] .bg-\[\#f7f6f2\],
-[data-theme="nordic"] .bg-\[\#f6f5f1\],
-[data-theme="nordic"] .bg-\[\#f6f5f0\],
-[data-theme="nordic"] .bg-\[\#f4f3ee\],
-[data-theme="nordic"] .bg-\[\#f3f2ed\],
-[data-theme="nordic"] .bg-\[\#f2f1ec\],
-[data-theme="nordic"] .bg-\[\#f0efe9\],
-[data-theme="nordic"] .bg-\[\#efeee9\],
-[data-theme="nordic"] .bg-\[\#eae8e0\],
-[data-theme="nordic"] .bg-\[\#e8e6de\],
-[data-theme="nordic"] .bg-\[\#ebe9e2\],
-[data-theme="nordic"] .bg-\[\#eceae2\] {
-  background-color: var(--bg-surface) !important;
-}
-
-[data-theme="nordic"] .bg-\[\#f6f5f1\],
-[data-theme="nordic"] .bg-\[\#efeee9\],
-[data-theme="nordic"] .bg-\[\#f2f1ec\],
-[data-theme="nordic"] .bg-\[\#ebe9e2\] {
-  background-color: var(--bg-subtle) !important;
-}
-
-[data-theme="nordic"] .bg-\[\#141413\] {
-  background-color: var(--accent-primary) !important;
-  color: var(--accent-ink) !important;
-}
-
-[data-theme="nordic"] .text-\[\#141413\],
-[data-theme="nordic"] .text-\[\#24231f\],
-[data-theme="nordic"] .text-\[\#33322e\],
-[data-theme="nordic"] .text-\[\#3d3c37\] {
-  color: var(--ink-primary) !important;
-}
-
-[data-theme="nordic"] .text-\[\#45443f\],
-[data-theme="nordic"] .text-\[\#57554e\] {
-  color: var(--ink-secondary) !important;
-}
-
-[data-theme="nordic"] .text-\[\#66645d\],
-[data-theme="nordic"] .text-\[\#78756b\],
-[data-theme="nordic"] .text-\[\#7a7870\],
-[data-theme="nordic"] .text-\[\#8a8880\],
-[data-theme="nordic"] .text-\[\#8c8a82\] {
-  color: var(--ink-muted) !important;
-}
-
-[data-theme="nordic"] .border-\[\#dcdad1\],
-[data-theme="nordic"] .border-\[\#e5e3db\],
-[data-theme="nordic"] .border-\[\#eae8e1\],
-[data-theme="nordic"] .border-\[\#e2e0d8\],
-[data-theme="nordic"] .border-\[\#dfddd4\],
-[data-theme="nordic"] .border-\[\#dedcd3\],
-[data-theme="nordic"] .border-\[\#d6d3c9\],
-[data-theme="nordic"] .border-\[\#d4d1c7\],
-[data-theme="nordic"] .border-\[\#d1cfc6\],
-[data-theme="nordic"] .border-\[\#cbc8be\],
-[data-theme="nordic"] .border-\[\#141413\] {
-  border-color: var(--border-card) !important;
-}
-
-[data-theme="nordic"] .divide-\[\#eae8e1\] > :not(:last-child),
-[data-theme="nordic"] .divide-\[\#efeee9\] > :not(:last-child) {
-  border-color: var(--border-hairline) !important;
-}
-
-[data-theme="nordic"] .hover\:bg-\[\#f7f6f2\]:hover,
-[data-theme="nordic"] .hover\:bg-\[\#faf9f5\]:hover,
-[data-theme="nordic"] .hover\:bg-\[\#f3f2ed\]:hover,
-[data-theme="nordic"] .hover\:bg-\[\#efeee9\]:hover {
-  background-color: var(--bg-hover) !important;
-}
-
-[data-theme="nordic"] .bg-\[\#eff4ff\],
-[data-theme="nordic"] .bg-\[\#f8faff\] {
-  background-color: rgba(56, 189, 248, 0.14) !important;
-}
-
-[data-theme="nordic"] .text-\[\#1d4ed8\],
-[data-theme="nordic"] .text-\[\#1e3a8a\] {
-  color: #7dd3fc !important;
-}
-
-[data-theme="nordic"] .bg-\[\#fef9ec\] {
-  background-color: var(--draft-bg) !important;
-}
-
-[data-theme="nordic"] .text-\[\#854d0e\] {
-  color: var(--draft-ink) !important;
-}
-
-[data-theme="nordic"] .bg-\[\#fef2f2\] {
-  background-color: var(--fail-bg) !important;
-}
-
-[data-theme="nordic"] .text-\[\#b42318\] {
-  color: var(--fail-ink) !important;
-}
-
-[data-theme="hardware"] .bg-white {
-  background-color: var(--bg-surface);
-}
-
-[data-theme="hardware"] .bg-\[\#141413\] {
-  background-color: var(--accent-primary);
-}
-
-[data-theme="risograph"] .bg-\[\#141413\] {
-  background-color: var(--accent-primary);
-}
-
-[data-theme="risograph"] .border-\[\#141413\] {
-  border-color: var(--accent-primary);
 }
 
 /* Legacy WebKit scrollbar fallback (standard scrollbar-color is set on html / .pb-drill-pane) */

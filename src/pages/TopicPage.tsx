@@ -262,12 +262,26 @@ export const TopicPage: React.FC<TopicPageProps> = ({
           ) : null}
         </div>
 
-        <h1
-          className="text-[26px] sm:text-[32px] font-bold tracking-tight leading-tight"
-          style={{ color: 'var(--ink-primary)' }}
-        >
-          {topic.title}
-        </h1>
+        <h1 className="pb-display">{topic.title}</h1>
+
+        {/* 发布状态前置：结果是否已公开是全页最关键的判断依据，放在标题下方首屏可见 */}
+        {release && !topic.isDemo && (
+          <div className="flex items-center gap-2 flex-wrap">
+            <ReleaseStateBadge
+              status={release.status}
+              primaryDesignated={isPrimaryDesignated}
+            />
+            {release.date && (
+              <time
+                dateTime={release.date}
+                className="font-mono-tabular text-[13px]"
+                style={{ color: 'var(--ink-muted)' }}
+              >
+                更新于 {release.date}
+              </time>
+            )}
+          </div>
+        )}
 
         <p
           className="text-[15.5px] sm:text-base leading-[1.7] max-w-3xl"
@@ -327,9 +341,19 @@ export const TopicPage: React.FC<TopicPageProps> = ({
         release ? (
           <div className="space-y-6 min-w-0">
             {/* Quiet summary line with jump to independent analysis module */}
+            <div className="pb-section-head">
+              <h2 className="pb-section-title">作品展厅</h2>
+              <span
+                className="font-mono-tabular text-xs"
+                style={{ color: 'var(--ink-muted)' }}
+              >
+                {rankedRuns.length} 份交付
+              </span>
+            </div>
+
             <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
               <div className="flex items-center gap-2.5 flex-wrap">
-                {topic.isDemo ? (
+                {topic.isDemo && (
                   <span
                     className="inline-flex items-center rounded px-2 py-0.5 text-xs font-semibold"
                     style={{
@@ -340,13 +364,8 @@ export const TopicPage: React.FC<TopicPageProps> = ({
                   >
                     结构示例 · 按数据字段自动呈现
                   </span>
-                ) : (
-                  <ReleaseStateBadge
-                    status={release.status}
-                    primaryDesignated={isPrimaryDesignated}
-                  />
                 )}
-                  <span style={{ color: 'var(--ink-secondary)' }}>
+                <span style={{ color: 'var(--ink-secondary)' }}>
                   点击任意作品查看详情、交互试玩{hasScoringSets ? '及评委评价' : '与方案剖析'}
                 </span>
                 {hasSampleDataArtifacts && (
@@ -365,8 +384,7 @@ export const TopicPage: React.FC<TopicPageProps> = ({
               <button
                 type="button"
                 onClick={() => switchTab('scores')}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold underline underline-offset-4 cursor-pointer"
-                style={{ color: 'var(--ink-primary)' }}
+                className="pb-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer shrink-0"
               >
                 {hasScoringSets ? (
                   <Scale className="h-3.5 w-3.5" />
@@ -375,7 +393,8 @@ export const TopicPage: React.FC<TopicPageProps> = ({
                 ) : (
                   <Layers className="h-3.5 w-3.5" />
                 )}
-                <span>进入评测与对比 →</span>
+                <span>进入评测与对比</span>
+                <ArrowRight className="h-3.5 w-3.5" />
               </button>
             </div>
 
@@ -394,6 +413,12 @@ export const TopicPage: React.FC<TopicPageProps> = ({
                     style={{ '--pb-i': idx } as React.CSSProperties}
                     className="pb-card pb-card-interactive pb-stagger overflow-hidden flex flex-col min-w-0"
                   >
+                    {/* 顶部色条：用作品 subject 色做视觉身份锚点，与首页课题卡色条呼应 */}
+                    <div
+                      aria-hidden="true"
+                      style={{ backgroundColor: swatch.solid, height: 'var(--rule-accent)' }}
+                    />
+
                     {/* Preview Well */}
                     <div
                       className="pb-preview-well p-2.5 sm:p-3"
@@ -417,7 +442,7 @@ export const TopicPage: React.FC<TopicPageProps> = ({
                     <button
                       type="button"
                       onClick={() => openRunDetail(run.id)}
-                      className="p-4 text-left flex-1 flex flex-col justify-between gap-2.5 cursor-pointer hover:bg-[var(--bg-hover)] transition-colors"
+                      className="p-4 text-left flex-1 flex flex-col gap-2.5 cursor-pointer hover:bg-[var(--bg-hover)] transition-colors"
                     >
                       <div className="flex items-start justify-between gap-3 w-full">
                         <div className="min-w-0 space-y-1.5">
@@ -534,9 +559,9 @@ export const TopicPage: React.FC<TopicPageProps> = ({
                         </div>
                       </div>
 
-                      {failOrZeroReason && (
+                      {failOrZeroReason ? (
                         <div
-                          className="w-full rounded px-2.5 py-1.5 text-xs"
+                          className="w-full mt-auto rounded px-2.5 py-1.5 text-xs leading-relaxed"
                           style={{
                             backgroundColor: 'var(--fail-bg)',
                             color: 'var(--fail-ink)',
@@ -545,7 +570,21 @@ export const TopicPage: React.FC<TopicPageProps> = ({
                         >
                           原因：{failOrZeroReason}
                         </div>
-                      )}
+                      ) : run.tradeoffs?.cons?.[0] ? (
+                        <div
+                          className="w-full mt-auto rounded px-2.5 py-1.5 text-xs leading-relaxed"
+                          style={{
+                            backgroundColor: 'var(--bg-rail)',
+                            color: 'var(--ink-secondary)',
+                            border: '1px solid var(--border-hairline)',
+                          }}
+                        >
+                          <span className="font-semibold" style={{ color: 'var(--ink-muted)' }}>
+                            取舍：
+                          </span>
+                          {run.tradeoffs.cons[0]}
+                        </div>
+                      ) : null}
                     </button>
                   </article>
                 );
@@ -911,7 +950,7 @@ export const TopicPage: React.FC<TopicPageProps> = ({
             )}
 
             {compareIds.length === 1 && (
-              <div className="rounded-md border border-[#bfdbfe] bg-[#eff4ff] px-4 py-3 flex items-center justify-between gap-2 text-sm text-[#1e3a8a]">
+              <div className="rounded-md border border-[var(--local-border)] bg-[var(--local-bg)] px-4 py-3 flex items-center justify-between gap-2 text-sm text-[var(--local-ink)]">
                 <span>已勾选 1 份作品，再选第 2 份即可并排对照。</span>
                 <button
                   type="button"
@@ -1007,7 +1046,7 @@ export const TopicPage: React.FC<TopicPageProps> = ({
                       {trackP0List.map((item, idx) => (
                         <div
                           key={idx}
-                          className="rounded-md border border-[#e5e3db] bg-[#fbfaf7] px-3 py-2 text-xs flex items-start gap-2"
+                          className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-rail)] px-3 py-2 text-xs flex items-start gap-2"
                           style={{ color: 'var(--ink-secondary)' }}
                         >
                           <span className="font-mono-tabular font-bold shrink-0" style={{ color: 'var(--pass-ink)' }}>

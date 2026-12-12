@@ -47,19 +47,19 @@ export const CatalogCard: React.FC<CatalogCardProps> = ({
       <div className="catalog-art relative aspect-[4/3] overflow-hidden isolate">
         <div
           aria-hidden="true"
-          className="absolute left-5 top-3 z-[2] font-mono-tabular text-[44px] font-bold leading-[1.15] tracking-[-0.03em] text-[#f7f7f5]"
+          className="absolute left-5 top-3 z-[2] font-mono-tabular text-[44px] font-bold leading-[1.15] tracking-[-0.03em] text-[var(--cover-ink)]"
         >
           {topic.id}
         </div>
         <div
           aria-hidden="true"
-          className="absolute bottom-3 left-[22px] z-[2] text-xs tracking-[0.08em] text-[#f6f5f1]/60"
+          className="absolute bottom-3 left-[22px] z-[2] text-xs tracking-[0.08em] text-[var(--bg-canvas)]/60"
         >
           {presentation ? '展示型' : '分档轴'} · {topic.trackAxis}
         </div>
         <span
           aria-hidden="true"
-          className="absolute right-3.5 top-3.5 z-[3] grid h-8 w-8 place-items-center rounded-full border border-[#f6f5f1]/30 text-[#f7f7f5] transition-colors group-hover:border-[#f6b73c] group-hover:bg-[#f6b73c] group-hover:text-[#141413]"
+          className="absolute right-3.5 top-3.5 z-[3] grid h-8 w-8 place-items-center rounded-full border border-[var(--bg-canvas)]/30 text-[var(--cover-ink)] transition-colors group-hover:border-[var(--cover-accent)] group-hover:bg-[var(--cover-accent)] group-hover:text-[var(--ink-primary)]"
         >
           <ArrowRight className="h-[15px] w-[15px]" />
         </span>
@@ -67,26 +67,15 @@ export const CatalogCard: React.FC<CatalogCardProps> = ({
       </div>
 
       <div className="catalog-body flex flex-1 flex-col gap-2 px-5 py-4">
-        <div className="flex items-center justify-between gap-2 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap min-w-0">
-            <h2 className="text-lg font-bold leading-[1.35] tracking-tight text-[#141413] [text-wrap:balance]">
-              {topic.title}
-            </h2>
-            {topic.isDemo ? (
-              <span className="inline-flex items-center rounded border border-[#f5d08a] bg-[#fef9ec] px-2 py-0.5 text-[11px] font-semibold text-[#92400e]">
-                结构示例
-              </span>
-            ) : topic.source === 'local' ? (
-              <span className="inline-flex items-center rounded border border-[#bfdbfe] bg-[#eff4ff] px-2 py-0.5 text-[11px] font-semibold text-[#1e3a8a]">
-                本地课题
-              </span>
-            ) : null}
-          </div>
+        <div className="flex items-start justify-between gap-2 min-w-0">
+          <h2 className="min-w-0 text-lg font-bold leading-[1.35] tracking-tight text-[var(--ink-primary)] [text-wrap:balance]">
+            {topic.title}
+          </h2>
           <a
             href={buildHashHref({ page: 'topic', topicId: topic.id, tab: 'guide' })}
             onClick={follow({ page: 'topic', topicId: topic.id, tab: 'guide' })}
             title={presentation ? '查看课题说明' : '查看自测 Prompt 与公开评分标准'}
-            className="relative z-[2] ml-auto inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#57554e] underline decoration-[#cbc8be] underline-offset-4 transition-colors hover:text-[#141413] hover:decoration-[#141413]"
+            className="relative z-[2] mt-1 inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[var(--ink-secondary)] underline decoration-[var(--border-strong)] underline-offset-4 transition-colors hover:text-[var(--ink-primary)] hover:decoration-[var(--ink-primary)]"
           >
             {presentation ? (
               <BookOpen className="h-3.5 w-3.5" />
@@ -97,11 +86,25 @@ export const CatalogCard: React.FC<CatalogCardProps> = ({
           </a>
         </div>
 
-        <p className="text-sm leading-[1.6] text-[#57554e] line-clamp-2 [text-wrap:pretty]">
+        {(topic.isDemo || topic.source === 'local') && (
+          <div className="flex items-center gap-1.5">
+            {topic.isDemo ? (
+              <span className="inline-flex items-center rounded border border-[var(--draft-border)] bg-[var(--draft-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--draft-ink)]">
+                结构示例
+              </span>
+            ) : topic.source === 'local' ? (
+              <span className="inline-flex items-center rounded border border-[var(--local-border)] bg-[var(--local-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--local-ink)]">
+                本地课题
+              </span>
+            ) : null}
+          </div>
+        )}
+
+        <p className="text-sm leading-[1.6] text-[var(--ink-secondary)] line-clamp-2 [text-wrap:pretty]">
           {cardSummary}
         </p>
 
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-x-2.5 gap-y-2 border-t border-[#e5e3db] pt-3">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-x-2.5 gap-y-2 border-t border-[var(--border-hairline)] pt-3">
           <div className="flex flex-wrap gap-1.5">
             {topic.tracks.map((tr) => {
               const release = getReleaseForTrack(bundle, topic.id, tr.id);
@@ -115,7 +118,7 @@ export const CatalogCard: React.FC<CatalogCardProps> = ({
                   onClick={follow({ page: 'topic', topicId: topic.id, trackId: tr.id })}
                   title={`${trackLabel(tr)} — ${status}`}
                   aria-label={`${trackLabel(tr)}，${status}`}
-                  className="relative z-[2] inline-flex min-h-7 shrink-0 items-center gap-1.5 rounded-[5px] border border-[#e5e3db] bg-[#f6f5f1] px-2 font-mono-tabular text-xs font-semibold text-[#45443f] transition-colors hover:border-[#141413] hover:bg-[#141413] hover:text-[#f7f7f5]"
+                  className="relative z-[2] inline-flex min-h-7 shrink-0 items-center gap-1.5 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2 font-mono-tabular text-xs font-semibold text-[var(--ink-secondary)] transition-colors hover:border-[var(--accent-primary)] hover:bg-[var(--accent-primary)] hover:text-[var(--cover-ink)]"
                 >
                   <span>{presentation ? (tr.shortLabel ?? tr.label) : tr.id}</span>
                   {release ? (
@@ -123,7 +126,7 @@ export const CatalogCard: React.FC<CatalogCardProps> = ({
                   ) : (
                     <span
                       aria-hidden="true"
-                      className="h-1.5 w-1.5 rounded-full border-[1.5px] border-[#a8a59b]"
+                      className="h-1.5 w-1.5 rounded-full border-[1.5px] border-[var(--border-strong)]"
                     />
                   )}
                 </a>

@@ -123,8 +123,8 @@ function spawnWithTimeout({ bin, args, cwd, timeoutSec, shell = false, env, onSt
 function buildTriggerPrompt(workDir) {
   return (
     '请先读取当前工作目录下的 PROMPT.md（以及 materials/ 目录，如果存在），并严格完成其中的全部任务要求。' +
-    `所有改动和最终交付文件必须放在当前工作目录内（${workDir}），不要读取或修改该工作目录之外的文件。` +
-    '无需启动浏览器子 Agent 或长驻开发服务器，只需写完文件后做一次本地语法/结构检查即可汇报交付路径。'
+    `所有代码、数据与最终交付文件必须放在当前工作目录内（${workDir}），不要读取或修改该工作目录之外的文件。` +
+    '自检完成后若有自行启动的后台服务进程，请在最终汇报前停止以免阻塞命令退出，并在 README 与回复中写明启动方式、访问地址与自检结果。'
   );
 }
 
@@ -184,6 +184,8 @@ export async function runComboWithAdapter({
       cwd: workDir,
       timeoutSec: timeoutSec + 15,
       env: childEnv,
+      onStdout,
+      onStderr,
     });
     let parsed = null;
     try {
@@ -269,7 +271,7 @@ export async function runComboWithAdapter({
     // .cmd 入口会先设 CURSOR_INVOKED_AS=<自身文件名>；照它的行为带上，保证走的是同一条启动路径
     const env = { ...childEnv, CURSOR_INVOKED_AS: path.basename(bin) };
 
-    const res = await spawnWithTimeout({ ...launch, cwd: workDir, timeoutSec, env });
+    const res = await spawnWithTimeout({ ...launch, cwd: workDir, timeoutSec, env, onStdout, onStderr });
 
     const events = [];
     for (const line of res.stdout.replace(/^\uFEFF/, '').split(/\r?\n/)) {
@@ -283,6 +285,15 @@ export async function runComboWithAdapter({
     }
     const parsed = events.findLast((ev) => ev.type === 'result') ?? null;
     const init = events.find((ev) => ev.type === 'system' && ev.subtype === 'init') ?? null;
+    const loadedPlugins = Array.isArray(init?.plugins)
+      ? init.plugins
+          .map((p) => (typeof p === 'string' ? p : p?.name || p?.id))
+          .filter(Boolean)
+      : [];
+    const cursorEnvDesc =
+      loadedPlugins.length > 0
+        ? `Cursor Agent CLI (-p 隔离目录；已加载插件：${loadedPlugins.join(', ')})`
+        : 'Cursor Agent CLI (-p 隔离目录)';
 
     // 结果事件：{ type:'result', subtype, is_error, duration_ms, result, session_id, usage }。
     // 退出码为 0 不代表成功，还要看 is_error。
@@ -301,7 +312,8 @@ export async function runComboWithAdapter({
       harness: combo.harness || 'Cursor CLI',
       model: combo.model ?? null,
       reasoningTier: combo.reasoningTier ?? null,
-      runEnvironment: 'Cursor Agent CLI (-p 隔离目录)',
+      runEnvironment: cursorEnvDesc,
+      ...(loadedPlugins.length > 0 ? { loadedPlugins } : {}),
       environmentSource,
       startedAt: startedIso,
       finishedAt: new Date().toISOString(),

@@ -281,13 +281,15 @@ async function cmdRun(paths, topicId, trackIdArg) {
 
   // agy CLI 共享本机对话服务锁，多个 agy 子进程并行容易互相卡住，强制串行队列；其他 CLI 可并发
   let agyChain = Promise.resolve();
-  const runWithAdapterLock = (combo, workDir) => {
+  const runWithAdapterLock = (combo, workDir, logHooks) => {
     if (String(combo.adapter || 'agy').toLowerCase() === 'agy') {
-      const next = agyChain.then(() => runComboWithAdapter({ combo, workDir, timeoutSec, inheritEnv }));
+      const next = agyChain.then(() =>
+        runComboWithAdapter({ combo, workDir, timeoutSec, inheritEnv, ...logHooks })
+      );
       agyChain = next.catch(() => {});
       return next;
     }
-    return runComboWithAdapter({ combo, workDir, timeoutSec, inheritEnv });
+    return runComboWithAdapter({ combo, workDir, timeoutSec, inheritEnv, ...logHooks });
   };
 
   const results = [];
@@ -308,12 +310,19 @@ async function cmdRun(paths, topicId, trackIdArg) {
       }
 
       copyKitToWorkDir(kitDir, workDir);
+      const stdoutPath = path.join(runDir, 'stdout.log');
+      const stderrPath = path.join(runDir, 'stderr.log');
+      fs.writeFileSync(stdoutPath, '', 'utf-8');
+      fs.writeFileSync(stderrPath, '', 'utf-8');
       console.log(`  ▶ 启动 [${combo.id}] (${combo.combo}) ...`);
 
-      const out = await runWithAdapterLock(combo, workDir);
+      const out = await runWithAdapterLock(combo, workDir, {
+        onStdout: (chunk) => fs.appendFileSync(stdoutPath, chunk, 'utf-8'),
+        onStderr: (chunk) => fs.appendFileSync(stderrPath, chunk, 'utf-8'),
+      });
       const { stdout = '', stderr = '', ...meta } = out;
-      fs.writeFileSync(path.join(runDir, 'stdout.log'), stdout, 'utf-8');
-      fs.writeFileSync(path.join(runDir, 'stderr.log'), stderr, 'utf-8');
+      fs.writeFileSync(stdoutPath, stdout, 'utf-8');
+      fs.writeFileSync(stderrPath, stderr, 'utf-8');
       fs.writeFileSync(path.join(runDir, 'meta.json'), JSON.stringify(meta, null, 2), 'utf-8');
 
       const tag =

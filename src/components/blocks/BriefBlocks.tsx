@@ -28,10 +28,10 @@ const MediaCard: React.FC<{ item: MediaPairItem }> = ({ item }) => {
   const Icon = item.kind === 'video' ? Film : ImageIcon;
 
   return (
-    <figure className="m-0 flex min-w-0 flex-col overflow-hidden rounded-md border border-[#dcdad1] bg-white">
-      <div className="flex items-center justify-between gap-2 border-b border-[#eae8e1] bg-[#f7f6f2] px-3 py-2">
-        <span className="truncate text-[13px] font-semibold text-[#141413]">{item.label}</span>
-        <span className="shrink-0 rounded bg-[#e8e6de] px-1.5 py-0.5 font-mono-tabular text-[10px] font-semibold text-[#3d3c37]">
+    <figure className="m-0 flex min-w-0 flex-col overflow-hidden rounded-md border border-[var(--border-card)] bg-[var(--bg-surface)]">
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-foot)] px-3 py-2">
+        <span className="truncate text-[13px] font-semibold text-[var(--ink-primary)]">{item.label}</span>
+        <span className="shrink-0 rounded bg-[var(--pill-bg)] px-1.5 py-0.5 font-mono-tabular text-[10px] font-semibold text-[var(--ink-secondary)]">
           {item.kind === 'video' ? 'VIDEO' : 'IMAGE'}
         </span>
       </div>
@@ -42,27 +42,27 @@ const MediaCard: React.FC<{ item: MediaPairItem }> = ({ item }) => {
           preload="metadata"
           src={src}
           onError={() => setFailed(true)}
-          className="aspect-video w-full bg-[#141413]"
+          className="aspect-video w-full bg-[var(--accent-primary)]"
         />
       ) : showMedia ? (
         <img
           src={src}
           alt={item.label}
           onError={() => setFailed(true)}
-          className="aspect-video w-full bg-[#f2f1ec] object-contain"
+          className="aspect-video w-full bg-[var(--bg-foot)] object-contain"
         />
       ) : (
         <div className="bg-drafting-grid flex min-h-[132px] flex-col items-center justify-center gap-1.5 px-4 py-6 text-center">
-          <Icon className="h-5 w-5 text-[#78756b]" />
-          <span className="text-xs font-medium text-[#57554e]">
+          <Icon className="h-5 w-5 text-[var(--ink-muted)]" />
+          <span className="text-xs font-medium text-[var(--ink-secondary)]">
             {src ? '媒体文件未能加载' : '素材文件未随公开站点提供'}
           </span>
         </div>
       )}
       {(item.caption || item.note) && (
-        <figcaption className="space-y-1 border-t border-[#eae8e1] px-3 py-2.5 text-xs leading-relaxed text-[#57554e]">
+        <figcaption className="space-y-1 border-t border-[var(--border-hairline)] px-3 py-2.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
           {item.caption && <p>{item.caption}</p>}
-          {item.note && <p className="text-[#854d0e]">{item.note}</p>}
+          {item.note && <p className="text-[var(--draft-ink)]">{item.note}</p>}
         </figcaption>
       )}
     </figure>
@@ -74,17 +74,17 @@ function CalloutView({ block }: { block: CalloutBlock }) {
   const tone = block.tone ?? 'note';
   const toneClass =
     tone === 'boundary'
-      ? 'border-[#f0d399] bg-[#fef9ec]'
+      ? 'border-[var(--draft-border)] bg-[var(--draft-bg)]'
       : tone === 'rule'
-        ? 'border-[#141413] bg-white'
-        : 'border-[#dcdad1] bg-white';
+        ? 'border-[var(--accent-primary)] bg-[var(--bg-surface)]'
+        : 'border-[var(--border-card)] bg-[var(--bg-surface)]';
 
   return (
     <aside className={`rounded-md border border-l-4 px-4 py-3 ${toneClass}`}>
       {block.title && (
-        <div className="mb-1 text-sm font-bold text-[#141413]">{block.title}</div>
+        <div className="mb-1 text-sm font-bold text-[var(--ink-primary)]">{block.title}</div>
       )}
-      <p className="text-sm leading-relaxed text-[#33322e]">{block.body}</p>
+      <p className="text-sm leading-relaxed text-[var(--ink-secondary)]">{block.body}</p>
     </aside>
   );
 }
@@ -94,7 +94,7 @@ function MediaPairView({ block }: { block: MediaPairBlock }) {
   return (
     <section className="min-w-0 space-y-2">
       {block.title && (
-        <h2 className="text-sm font-bold tracking-tight text-[#141413]">{block.title}</h2>
+        <h2 className="text-sm font-bold tracking-tight text-[var(--ink-primary)]">{block.title}</h2>
       )}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {block.items.map((item) => (
@@ -111,10 +111,10 @@ function TimelineView({ block }: { block: TimelineBeatsBlock }) {
     <section className="min-w-0 space-y-2">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         {block.title && (
-          <h2 className="text-sm font-bold tracking-tight text-[#141413]">{block.title}</h2>
+          <h2 className="text-sm font-bold tracking-tight text-[var(--ink-primary)]">{block.title}</h2>
         )}
         {block.tolerance && (
-          <span className="font-mono-tabular text-xs text-[#66645d]">{block.tolerance}</span>
+          <span className="font-mono-tabular text-xs text-[var(--ink-muted)]">{block.tolerance}</span>
         )}
       </div>
       <ol
@@ -125,11 +125,11 @@ function TimelineView({ block }: { block: TimelineBeatsBlock }) {
         {block.beats.map((beat) => (
           <li
             key={`${beat.at}-${beat.label}`}
-            className="min-w-0 rounded-md border border-[#e5e3db] bg-[#fbfaf7] px-3 py-2.5"
+            className="min-w-0 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-rail)] px-3 py-2.5"
           >
-            <div className="font-mono-tabular text-sm font-semibold text-[#141413]">{beat.at}</div>
-            <div className="text-sm text-[#33322e]">{beat.label}</div>
-            {beat.note && <div className="text-xs leading-relaxed text-[#66645d]">{beat.note}</div>}
+            <div className="font-mono-tabular text-sm font-semibold text-[var(--ink-primary)]">{beat.at}</div>
+            <div className="text-sm text-[var(--ink-secondary)]">{beat.label}</div>
+            {beat.note && <div className="text-xs leading-relaxed text-[var(--ink-muted)]">{beat.note}</div>}
           </li>
         ))}
       </ol>

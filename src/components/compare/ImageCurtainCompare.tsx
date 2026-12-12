@@ -39,29 +39,29 @@ export const ImageCurtainCompare: React.FC<ImageCurtainCompareProps> = ({
   };
 
   return (
-    <div className="rounded-md border border-[#dcdad1] bg-white overflow-hidden min-w-0">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#eae8e1] bg-[#f7f6f2] px-3.5 py-2 text-xs">
+    <div className="rounded-md border border-[var(--border-card)] bg-[var(--bg-surface)] overflow-hidden min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-foot)] px-3.5 py-2 text-xs">
         <div className="flex items-center gap-2 min-w-0">
           <span
             className="h-2.5 w-2.5 rounded-full shrink-0"
             style={{ backgroundColor: leftColor }}
           />
-          <span className="font-semibold text-[#141413] truncate">{leftLabel}</span>
-          <span className="text-[#9c998e]">|</span>
+          <span className="font-semibold text-[var(--ink-primary)] truncate">{leftLabel}</span>
+          <span className="text-[var(--ink-muted)]">|</span>
           <span
             className="h-2.5 w-2.5 rounded-full shrink-0"
             style={{ backgroundColor: rightColor }}
           />
-          <span className="font-semibold text-[#141413] truncate">{rightLabel}</span>
+          <span className="font-semibold text-[var(--ink-primary)] truncate">{rightLabel}</span>
         </div>
         <div className="flex items-center gap-2.5 shrink-0">
-          <span className="font-mono-tabular text-[#57554e]">
+          <span className="font-mono-tabular text-[var(--ink-secondary)]">
             左 {Math.round(position)}% / 右 {Math.round(100 - position)}%
           </span>
           <button
             type="button"
             onClick={() => setShowLabels((v) => !v)}
-            className="inline-flex items-center gap-1 rounded border border-[#dcdad1] bg-white px-2 py-0.5 text-[11px] font-medium text-[#45443f] hover:bg-[#efeee9] cursor-pointer"
+            className="inline-flex items-center gap-1 rounded border border-[var(--border-card)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
             title={showLabels ? '隐藏画面角标以无遮挡查看细节' : '显示左右作品角标'}
           >
             {showLabels ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
@@ -83,14 +83,14 @@ export const ImageCurtainCompare: React.FC<ImageCurtainCompareProps> = ({
         }}
         onPointerUp={() => setDragging(false)}
         onPointerCancel={() => setDragging(false)}
-        className="relative aspect-[16/10] w-full max-h-[540px] select-none touch-none overflow-hidden bg-[#f2f1ec] cursor-ew-resize"
+        className="relative aspect-[16/10] w-full max-h-[540px] select-none touch-none overflow-hidden bg-[var(--bg-foot)] cursor-ew-resize"
       >
         {/* 右侧底层完整画面 */}
         <img
           src={rightSrc}
           alt={rightLabel}
           draggable={false}
-          className="absolute inset-0 h-full w-full object-contain object-top bg-white"
+          className="absolute inset-0 h-full w-full object-contain object-top bg-[var(--bg-surface)]"
         />
 
         {/* 左侧按 clip-path 裁切的叠加画面 */}
@@ -99,7 +99,7 @@ export const ImageCurtainCompare: React.FC<ImageCurtainCompareProps> = ({
           alt={leftLabel}
           draggable={false}
           style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}
-          className="absolute inset-0 h-full w-full object-contain object-top bg-white"
+          className="absolute inset-0 h-full w-full object-contain object-top bg-[var(--bg-surface)]"
         />
 
         {/* 左右角标置于底角且可一键隐藏，避免遮挡网页顶部页眉与导航栏 */}
@@ -126,16 +126,16 @@ export const ImageCurtainCompare: React.FC<ImageCurtainCompareProps> = ({
           style={{ left: `${position}%` }}
           className="pointer-events-none absolute inset-y-0 -translate-x-1/2 flex items-center justify-center"
         >
-          <div className="h-full w-[2px] bg-[#141413] shadow-[0_0_0_1px_rgba(255,255,255,0.75)]" />
-          <div className="absolute flex h-9 w-9 items-center justify-center rounded-full border-2 border-white bg-[#141413] text-white shadow-md">
+          <div className="h-full w-[2px] bg-[var(--accent-primary)] shadow-[0_0_0_1px_rgba(255,255,255,0.75)]" />
+          <div className="absolute flex h-9 w-9 items-center justify-center rounded-full border-2 border-white bg-[var(--accent-primary)] text-[var(--accent-ink)] shadow-md">
             <MoveHorizontal className="h-4 w-4" />
           </div>
         </div>
       </div>
 
       {/* 键盘无障碍与精细微调条 */}
-      <div className="flex items-center gap-3 border-t border-[#eae8e1] bg-[#fbfaf7] px-3.5 py-2">
-        <span className="text-xs text-[#57554e] shrink-0">拖动中轴或滑动对比</span>
+      <div className="flex items-center gap-3 border-t border-[var(--border-hairline)] bg-[var(--bg-rail)] px-3.5 py-2">
+        <span className="text-xs text-[var(--ink-secondary)] shrink-0">拖动中轴或滑动对比</span>
         <input
           type="range"
           min={4}
@@ -144,19 +144,19 @@ export const ImageCurtainCompare: React.FC<ImageCurtainCompareProps> = ({
           value={Math.round(position)}
           onChange={(e) => setPosition(Number(e.target.value))}
           aria-label="卷帘对比中轴位置"
-          className="w-full accent-[#141413] cursor-pointer"
+          className="w-full accent-[var(--accent-primary)] cursor-pointer"
         />
         <button
           type="button"
           onClick={() => setPosition(50)}
-          className="shrink-0 rounded border border-[#dcdad1] bg-white px-2 py-0.5 font-mono-tabular text-[11px] text-[#45443f] hover:bg-[#efeee9] cursor-pointer"
+          className="shrink-0 rounded border border-[var(--border-card)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono-tabular text-[11px] text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
         >
           50%
         </button>
       </div>
 
       {footnote && (
-        <div className="border-t border-[#eae8e1] bg-[#fbfaf7] px-3.5 py-2 text-xs text-[#854d0e]">
+        <div className="border-t border-[var(--border-hairline)] bg-[var(--bg-rail)] px-3.5 py-2 text-xs text-[var(--draft-ink)]">
           {footnote}
         </div>
       )}

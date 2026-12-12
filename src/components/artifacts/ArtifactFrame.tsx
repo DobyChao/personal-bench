@@ -86,7 +86,7 @@ const ImageArtifactView: React.FC<{
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className={`flex w-full cursor-zoom-in items-center justify-center border-0 bg-[#f2f1ec] ${
+          className={`flex w-full cursor-zoom-in items-center justify-center border-0 bg-[var(--bg-foot)] ${
             compact ? 'p-1.5 sm:p-2' : 'p-2.5 sm:p-3'
           }`}
           aria-label={`点击放大 ${artifact.label}`}
@@ -95,13 +95,13 @@ const ImageArtifactView: React.FC<{
             src={artifact.src}
             alt={artifact.label}
             onError={() => setLoadError(true)}
-            className={`w-full rounded border border-[#dfddd4] bg-white object-contain object-top ${
+            className={`w-full rounded border border-[var(--border-card)] bg-[var(--bg-surface)] object-contain object-top ${
               compact ? 'aspect-[16/10]' : 'aspect-[16/10] max-h-[440px]'
             }`}
           />
         </button>
         {artifact.caption && (
-          <p className="border-t border-[#eae8e1] px-3.5 py-2 text-xs leading-relaxed text-[#57554e]">
+          <p className="border-t border-[var(--border-hairline)] px-3.5 py-2 text-xs leading-relaxed text-[var(--ink-secondary)]">
             {artifact.caption}
           </p>
         )}
@@ -175,22 +175,22 @@ const ImageSequenceView: React.FC<{
         badge="SEQUENCE"
         actions={
           frames.length > 1 ? (
-            <div className="inline-flex items-center rounded border border-[#dcdad1] bg-white">
+            <div className="inline-flex items-center rounded border border-[var(--border-card)] bg-[var(--bg-surface)]">
               <button
                 type="button"
                 onClick={() => step(-1)}
-                className="cursor-pointer px-1.5 py-1 text-[#33322e] hover:bg-[#efeee9]"
+                className="cursor-pointer px-1.5 py-1 text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)]"
                 aria-label="上一帧"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
               </button>
-              <span className="border-x border-[#eae8e1] px-1.5 font-mono-tabular text-[11px] text-[#45443f]">
+              <span className="border-x border-[var(--border-hairline)] px-1.5 font-mono-tabular text-[11px] text-[var(--ink-secondary)]">
                 {safeIndex + 1}/{frames.length}
               </span>
               <button
                 type="button"
                 onClick={() => step(1)}
-                className="cursor-pointer px-1.5 py-1 text-[#33322e] hover:bg-[#efeee9]"
+                className="cursor-pointer px-1.5 py-1 text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)]"
                 aria-label="下一帧"
               >
                 <ChevronRight className="h-3.5 w-3.5" />
@@ -200,7 +200,7 @@ const ImageSequenceView: React.FC<{
         }
         footer={<ArtifactFootnote text={note} />}
       >
-        <div className="flex flex-wrap gap-1.5 border-b border-[#eae8e1] bg-white px-3 py-2">
+        <div className="flex flex-wrap gap-1.5 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2">
           {frames.map((item, itemIndex) => {
             const selected = itemIndex === safeIndex;
             return (
@@ -211,8 +211,8 @@ const ImageSequenceView: React.FC<{
                 onClick={() => setFrameIndex(itemIndex)}
                 className={`max-w-full cursor-pointer rounded border px-2 py-1 text-left text-xs ${
                   selected
-                    ? 'border-[#141413] bg-[#141413] text-white'
-                    : 'border-[#dcdad1] bg-white text-[#33322e] hover:bg-[#f3f2ed]'
+                    ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-ink)]'
+                    : 'border-[var(--border-card)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)]'
                 }`}
               >
                 <span className="font-mono-tabular font-semibold">{item.beat ?? itemIndex + 1}</span>
@@ -225,20 +225,20 @@ const ImageSequenceView: React.FC<{
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="flex w-full cursor-zoom-in items-center justify-center border-0 bg-[#f2f1ec] p-2.5 sm:p-3"
+            className="flex w-full cursor-zoom-in items-center justify-center border-0 bg-[var(--bg-foot)] p-2.5 sm:p-3"
             aria-label={`点击放大 ${frame.label}`}
           >
             <img
               src={frame.src}
               alt={caption}
               onError={() => setLoadError(true)}
-              className={`w-full rounded border border-[#dfddd4] bg-white object-contain object-top ${
+              className={`w-full rounded border border-[var(--border-card)] bg-[var(--bg-surface)] object-contain object-top ${
                 compact ? 'aspect-[16/10]' : 'aspect-[16/10] max-h-[440px]'
               }`}
             />
           </button>
         ) : (
-          <div className={`bg-drafting-grid px-4 text-center text-xs text-[#57554e] ${compact ? 'py-7' : 'py-10'}`}>
+          <div className={`bg-drafting-grid px-4 text-center text-xs text-[var(--ink-secondary)] ${compact ? 'py-7' : 'py-10'}`}>
             这一帧的媒体文件未能加载
           </div>
         )}
@@ -297,7 +297,7 @@ const VideoArtifactView: React.FC<{
 
   return (
     <ArtifactShell label={artifact.label} badge="VIDEO" footer={<ArtifactFootnote text={note} />}>
-      <div className="bg-[#141413] p-2">
+      <div className="bg-[var(--accent-primary)] p-2">
         <video
           ref={videoRef}
           controls
@@ -323,12 +323,12 @@ const VideoArtifactView: React.FC<{
         </video>
       </div>
       {artifact.caption && (
-        <p className="border-t border-[#eae8e1] px-3.5 py-2 text-xs leading-relaxed text-[#57554e]">
+        <p className="border-t border-[var(--border-hairline)] px-3.5 py-2 text-xs leading-relaxed text-[var(--ink-secondary)]">
           {artifact.caption}
         </p>
       )}
       {stamps.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5 border-t border-[#eae8e1] bg-[#fbfaf7] px-3 py-2">
+        <ul className="flex flex-wrap gap-1.5 border-t border-[var(--border-hairline)] bg-[var(--bg-rail)] px-3 py-2">
           {stamps.map((stamp) => {
             const seconds = parseTimestamp(stamp.at);
             return (
@@ -342,7 +342,7 @@ const VideoArtifactView: React.FC<{
                     void videoRef.current.play().catch(() => undefined);
                     sync?.onVideoSync?.('play', seconds);
                   }}
-                  className="max-w-full cursor-pointer rounded border border-[#dcdad1] bg-white px-2 py-1 text-left text-xs text-[#33322e] hover:bg-[#f3f2ed] disabled:cursor-default"
+                  className="max-w-full cursor-pointer rounded border border-[var(--border-card)] bg-[var(--bg-surface)] px-2 py-1 text-left text-xs text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)] disabled:cursor-default"
                 >
                   <span className="font-mono-tabular font-semibold">{stamp.at}</span>
                   <span className="ml-1 break-words">{stamp.label}</span>
@@ -379,28 +379,28 @@ const CodeLogView: React.FC<{
   return (
     <ArtifactShell label={artifact.label} badge="LOG" footer={<ArtifactFootnote text={note} />}>
       {artifact.command && (
-        <pre className="m-0 whitespace-pre-wrap break-all bg-[#141413] px-3 py-2.5 font-mono-tabular text-[12.5px] leading-relaxed text-[#f4f3ee]">
+        <pre className="m-0 whitespace-pre-wrap break-all bg-[var(--accent-primary)] px-3 py-2.5 font-mono-tabular text-[12.5px] leading-relaxed text-[var(--cover-ink)]">
           {artifact.command}
         </pre>
       )}
       {metrics.length > 0 && (
-        <dl className={`grid grid-cols-2 gap-2 bg-white p-3 ${compact ? '' : 'sm:grid-cols-3'}`}>
+        <dl className={`grid grid-cols-2 gap-2 bg-[var(--bg-surface)] p-3 ${compact ? '' : 'sm:grid-cols-3'}`}>
           {metrics.map((metric) => (
             <div
               key={metric.label}
-              className="min-w-0 rounded border border-[#e5e3db] bg-[#fbfaf7] px-3 py-2"
+              className="min-w-0 rounded border border-[var(--border-hairline)] bg-[var(--bg-rail)] px-3 py-2"
             >
-              <dt className="text-[11px] text-[#66645d]">{metric.label}</dt>
-              <dd className="break-all font-mono-tabular text-sm font-semibold text-[#141413]">
+              <dt className="text-[11px] text-[var(--ink-muted)]">{metric.label}</dt>
+              <dd className="break-all font-mono-tabular text-sm font-semibold text-[var(--ink-primary)]">
                 {metric.value}
-                {metric.unit ? <span className="ml-1 font-medium text-[#66645d]">{metric.unit}</span> : null}
+                {metric.unit ? <span className="ml-1 font-medium text-[var(--ink-muted)]">{metric.unit}</span> : null}
               </dd>
             </div>
           ))}
         </dl>
       )}
       {artifact.output && (
-        <pre className="m-0 max-h-72 overflow-auto whitespace-pre-wrap break-all border-t border-[#eae8e1] bg-[#fbfaf7] px-3 py-2.5 font-mono-tabular text-[12.5px] leading-relaxed text-[#24231f]">
+        <pre className="m-0 max-h-72 overflow-auto whitespace-pre-wrap break-all border-t border-[var(--border-hairline)] bg-[var(--bg-rail)] px-3 py-2.5 font-mono-tabular text-[12.5px] leading-relaxed text-[var(--code-ink)]">
           {artifact.output}
         </pre>
       )}
@@ -434,7 +434,7 @@ const LinkArtifactView: React.FC<{
           href={href}
           target={href.startsWith('http') ? '_blank' : undefined}
           rel={href.startsWith('http') ? 'noreferrer' : undefined}
-          className="inline-flex max-w-full items-center gap-1.5 break-all text-sm font-medium text-[#1d4ed8] hover:underline"
+          className="inline-flex max-w-full items-center gap-1.5 break-all text-sm font-medium text-[var(--dot-local)] hover:underline"
         >
           <ExternalLink className="h-3.5 w-3.5 shrink-0" />
           <span>{artifact.label}</span>
@@ -480,7 +480,7 @@ const LivePreviewArtifactView: React.FC<{
         launched ? (
           <>
             {allowedViewports.length > 1 && (
-              <div className="inline-flex items-center rounded border border-[#dcdad1] bg-white p-0.5">
+              <div className="inline-flex items-center rounded border border-[var(--border-card)] bg-[var(--bg-surface)] p-0.5">
                 {allowedViewports.includes('desktop') && (
                   <button
                     type="button"
@@ -488,8 +488,8 @@ const LivePreviewArtifactView: React.FC<{
                     aria-pressed={viewport === 'desktop'}
                     className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-semibold cursor-pointer ${
                       viewport === 'desktop'
-                        ? 'bg-[#141413] text-white'
-                        : 'text-[#45443f] hover:text-[#141413]'
+                        ? 'bg-[var(--accent-primary)] text-[var(--accent-ink)]'
+                        : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
                     }`}
                   >
                     <Monitor className="h-3 w-3" />
@@ -503,8 +503,8 @@ const LivePreviewArtifactView: React.FC<{
                     aria-pressed={viewport === 'mobile'}
                     className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-semibold cursor-pointer ${
                       viewport === 'mobile'
-                        ? 'bg-[#141413] text-white'
-                        : 'text-[#45443f] hover:text-[#141413]'
+                        ? 'bg-[var(--accent-primary)] text-[var(--accent-ink)]'
+                        : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
                     }`}
                   >
                     <Smartphone className="h-3 w-3" />
@@ -516,7 +516,7 @@ const LivePreviewArtifactView: React.FC<{
             <button
               type="button"
               onClick={() => setLaunched(false)}
-              className="inline-flex cursor-pointer items-center gap-1 rounded border border-[#dcdad1] bg-white px-2 py-1 text-xs font-medium text-[#45443f] hover:bg-[#efeee9]"
+              className="inline-flex cursor-pointer items-center gap-1 rounded border border-[var(--border-card)] bg-[var(--bg-surface)] px-2 py-1 text-xs font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)]"
               title="收起为封面"
             >
               <RotateCcw className="h-3 w-3" />
@@ -528,18 +528,18 @@ const LivePreviewArtifactView: React.FC<{
       footer={hideFootnote ? undefined : <ArtifactFootnote text={note} />}
     >
         {!launched ? (
-          <div className="relative flex flex-col items-center justify-center bg-[#f2f1ec] p-2 sm:p-2.5">
+          <div className="relative flex flex-col items-center justify-center bg-[var(--bg-foot)] p-2 sm:p-2.5">
             {posterOk ? (
               <img
                 src={artifact.poster}
                 alt={artifact.label}
-                className={`w-full rounded border border-[#dfddd4] bg-white object-contain object-top opacity-90 ${
+                className={`w-full rounded border border-[var(--border-card)] bg-[var(--bg-surface)] object-contain object-top opacity-90 ${
                   compact ? 'aspect-[16/10]' : 'aspect-[16/10] max-h-[420px]'
                 }`}
               />
             ) : (
               <div
-                className={`w-full rounded border border-[#dcdad1] bg-white flex flex-col justify-between p-4 ${
+                className={`w-full rounded border border-[var(--border-card)] bg-[var(--bg-surface)] flex flex-col justify-between p-4 ${
                   compact ? 'aspect-[16/10]' : 'h-60'
                 }`}
                 style={{
@@ -549,15 +549,15 @@ const LivePreviewArtifactView: React.FC<{
                 }}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono-tabular text-[11px] font-semibold px-2 py-0.5 rounded bg-[#efeee9] text-[#45443f]">
+                  <span className="font-mono-tabular text-[11px] font-semibold px-2 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--ink-secondary)]">
                     交互沙箱 · {allowedViewports.map((v) => (v === 'desktop' ? '1440px' : '390px')).join(' / ')}
                   </span>
-                  <span className="h-2 w-2 rounded-full bg-[#10b981]" />
+                  <span className="h-2 w-2 rounded-full bg-[var(--pass-ink)]" />
                 </div>
                 <div className="my-auto flex flex-col items-center text-center gap-2">
                   <div className="flex items-center gap-2 opacity-40" aria-hidden="true">
-                    <span className="h-8 w-20 rounded border border-[#141413] bg-[#f7f6f2]" />
-                    <span className="h-8 w-14 rounded border border-[#141413] bg-[#f7f6f2]" />
+                    <span className="h-8 w-20 rounded border border-[var(--accent-primary)] bg-[var(--bg-foot)]" />
+                    <span className="h-8 w-14 rounded border border-[var(--accent-primary)] bg-[var(--bg-foot)]" />
                   </div>
                   <button
                     type="button"
@@ -568,13 +568,13 @@ const LivePreviewArtifactView: React.FC<{
                     <span>启动可交互活作品试玩</span>
                   </button>
                 </div>
-                <div className="text-[11px] text-[#66645d] truncate text-center">
+                <div className="text-[11px] text-[var(--ink-muted)] truncate text-center">
                   {subjectLabel}
                 </div>
               </div>
             )}
             {posterOk && (
-              <div className="absolute inset-0 flex items-center justify-center bg-[#141413]/20 p-4">
+              <div className="absolute inset-0 flex items-center justify-center bg-[var(--accent-primary)]/20 p-4">
                 <button
                   type="button"
                   onClick={() => setLaunched(true)}
@@ -587,9 +587,9 @@ const LivePreviewArtifactView: React.FC<{
             )}
           </div>
         ) : (
-          <div className="flex justify-center bg-[#ebe9e2] p-2.5 sm:p-3 overflow-hidden">
+          <div className="flex justify-center bg-[var(--bg-subtle)] p-2.5 sm:p-3 overflow-hidden">
             <div
-              className={`bg-white rounded border border-[#cbc8be] shadow-sm overflow-hidden transition-[width] duration-200 ${
+              className={`bg-[var(--bg-surface)] rounded border border-[var(--border-strong)] shadow-sm overflow-hidden transition-[width] duration-200 ${
                 viewport === 'mobile' ? 'w-full max-w-[390px]' : 'w-full'
               }`}
             >
@@ -597,7 +597,7 @@ const LivePreviewArtifactView: React.FC<{
                 src={artifact.src}
                 title={artifact.label}
                 sandbox="allow-scripts allow-forms"
-                className={`block w-full border-0 bg-white ${
+                className={`block w-full border-0 bg-[var(--bg-surface)] ${
                   compact ? 'h-[320px]' : 'h-[520px]'
                 }`}
               />
@@ -605,7 +605,7 @@ const LivePreviewArtifactView: React.FC<{
           </div>
         )}
         {artifact.caption && (
-          <p className="border-t border-[#eae8e1] px-3.5 py-2 text-xs leading-relaxed text-[#57554e]">
+          <p className="border-t border-[var(--border-hairline)] px-3.5 py-2 text-xs leading-relaxed text-[var(--ink-secondary)]">
             {artifact.caption}
           </p>
         )}

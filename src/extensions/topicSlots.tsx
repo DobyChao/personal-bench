@@ -97,13 +97,13 @@ export function TopicPosterArtwork({
     >
       <div
         aria-hidden="true"
-        className="absolute left-4 top-2.5 z-[2] font-mono-tabular text-[32px] sm:text-[36px] font-bold leading-[1.15] tracking-[-0.03em] text-[#f7f7f5]"
+        className="absolute left-4 top-2.5 z-[2] font-mono-tabular text-[32px] sm:text-[36px] font-bold leading-[1.15] tracking-[-0.03em] text-[var(--cover-ink)]"
       >
         {topic.id}
       </div>
       <div
         aria-hidden="true"
-        className="absolute bottom-2.5 left-4 z-[2] text-[11px] tracking-[0.06em] text-[#f6f5f1]/65"
+        className="absolute bottom-2.5 left-4 z-[2] text-[11px] tracking-[0.06em] text-[var(--bg-canvas)]/65"
       >
         分档轴 · {topic.trackAxis}
       </div>
@@ -127,7 +127,7 @@ export function TopicBriefRegion({ topic, track }: TopicBriefSlotProps) {
   return (
     <section
       aria-label="题面说明"
-      className="min-w-0 max-w-full rounded-lg border border-[#dcdad1] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:p-5"
+      className="min-w-0 max-w-full rounded-lg border border-[var(--border-card)] bg-[var(--bg-surface)] p-4 shadow-[var(--card-shadow)] sm:p-5"
     >
       <BriefBlocks blocks={topic.briefBlocks} trackId={track.id} />
     </section>

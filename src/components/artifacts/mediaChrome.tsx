@@ -29,26 +29,26 @@ export const ArtifactShell: React.FC<{
   footer?: React.ReactNode;
   children: React.ReactNode;
 }> = ({ label, badge, compact = false, actions, footer, children }) => (
-  <figure className="m-0 flex min-w-0 max-w-full flex-col overflow-hidden rounded-md border border-[#dcdad1] bg-white">
+  <figure className="m-0 flex min-w-0 max-w-full flex-col overflow-hidden rounded-md border border-[var(--border-card)] bg-[var(--bg-surface)]">
     <div
-      className={`flex min-w-0 items-center justify-between gap-2 border-b border-[#eae8e1] bg-[#f7f6f2] px-3 ${
+      className={`flex min-w-0 items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-foot)] px-3 ${
         compact ? 'flex-nowrap py-1.5' : 'flex-wrap py-2'
       }`}
     >
       <div className="flex min-w-0 flex-1 items-center gap-2">
         {!compact && (
           <div className="hidden sm:flex shrink-0 items-center gap-1" aria-hidden="true">
-            <span className="h-2 w-2 rounded-full bg-[#d4d1c7]" />
-            <span className="h-2 w-2 rounded-full bg-[#d4d1c7]" />
-            <span className="h-2 w-2 rounded-full bg-[#d4d1c7]" />
+            <span className="h-2 w-2 rounded-full bg-[var(--border-strong)]" />
+            <span className="h-2 w-2 rounded-full bg-[var(--border-strong)]" />
+            <span className="h-2 w-2 rounded-full bg-[var(--border-strong)]" />
           </div>
         )}
         {badge && (
-          <span className="inline-flex shrink-0 items-center rounded bg-[#e8e6de] px-1.5 py-0.5 font-mono-tabular text-[10px] font-semibold text-[#3d3c37]">
+          <span className="inline-flex shrink-0 items-center rounded bg-[var(--pill-bg)] px-1.5 py-0.5 font-mono-tabular text-[10px] font-semibold text-[var(--ink-secondary)]">
             {badge}
           </span>
         )}
-        <span className="truncate text-[12.5px] font-semibold text-[#141413]">{label}</span>
+        <span className="truncate text-[12.5px] font-semibold text-[var(--ink-primary)]">{label}</span>
       </div>
       {actions ? <div className="flex shrink-0 items-center gap-1.5">{actions}</div> : null}
     </div>
@@ -63,23 +63,23 @@ export const EmptyArtifact: React.FC<{
   detail?: string;
   message?: string;
 }> = ({ subjectLabel, compact = false, detail, message }) => (
-  <div className="flex min-w-0 max-w-full flex-col overflow-hidden rounded-md border border-[#dcdad1] bg-white">
-    <div className="flex items-center justify-between gap-2 border-b border-[#eae8e1] bg-[#f7f6f2] px-3 py-2">
+  <div className="flex min-w-0 max-w-full flex-col overflow-hidden rounded-md border border-[var(--border-card)] bg-[var(--bg-surface)]">
+    <div className="flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-foot)] px-3 py-2">
       <div className="flex min-w-0 items-center gap-2">
-        <span className="inline-flex items-center rounded bg-[#e8e6de] px-1.5 py-0.5 font-mono-tabular text-[10px] font-semibold text-[#3d3c37]">
+        <span className="inline-flex items-center rounded bg-[var(--pill-bg)] px-1.5 py-0.5 font-mono-tabular text-[10px] font-semibold text-[var(--ink-secondary)]">
           ARTIFACT
         </span>
-        <span className="truncate text-xs font-semibold text-[#141413]">{subjectLabel}</span>
+        <span className="truncate text-xs font-semibold text-[var(--ink-primary)]">{subjectLabel}</span>
       </div>
-      <span className="shrink-0 text-[11px] text-[#66645d]">{detail ?? '未附带作品预览'}</span>
+      <span className="shrink-0 text-[11px] text-[var(--ink-muted)]">{detail ?? '未附带作品预览'}</span>
     </div>
     <div
       className={`bg-drafting-grid flex flex-col items-center justify-center px-4 text-center ${
         compact ? 'py-7' : 'py-10'
       }`}
     >
-      <div className="flex flex-col items-center gap-1.5 rounded border border-dashed border-[#c5c2b6] bg-white/90 px-5 py-4">
-        <span className="text-xs font-medium text-[#57554e]">
+      <div className="flex flex-col items-center gap-1.5 rounded border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)]/90 px-5 py-4">
+        <span className="text-xs font-medium text-[var(--ink-secondary)]">
           {message ?? '当前运行未挂载预览截图或视频'}
         </span>
       </div>
@@ -105,23 +105,23 @@ export const MediaLightbox: React.FC<{
       {...DIALOG_LIGHT_DISMISS_ATTR}
     >
       {open && (
-        <div className="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-lg border border-[#333] bg-white shadow-2xl">
-          <div className="flex items-center justify-between gap-3 border-b border-[#e5e4dc] bg-[#f8f7f3] px-4 py-2.5">
+        <div className="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl">
+          <div className="flex items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--code-bg)] px-4 py-2.5">
             <div className="min-w-0">
-              <h1 id={titleId} className="truncate text-sm font-semibold text-[#141413]">
+              <h1 id={titleId} className="truncate text-sm font-semibold text-[var(--ink-primary)]">
                 {label}
               </h1>
-              {note && <div className="text-[11px] text-[#854d0e]">{note}</div>}
+              {note && <div className="text-[11px] text-[var(--draft-ink)]">{note}</div>}
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="shrink-0 cursor-pointer rounded border border-[#dcdad1] bg-white px-2.5 py-1 text-xs font-medium text-[#45443f] hover:bg-[#efeee9]"
+              className="shrink-0 cursor-pointer rounded border border-[var(--border-card)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)]"
             >
               关闭
             </button>
           </div>
-          <div className="flex items-center justify-center overflow-auto bg-[#1c1c1a] p-2 sm:p-4">
+          <div className="flex items-center justify-center overflow-auto bg-[var(--media-well)] p-2 sm:p-4">
             {children}
           </div>
         </div>
@@ -133,7 +133,7 @@ export const MediaLightbox: React.FC<{
 export function ArtifactFootnote({ text }: { text?: string }) {
   if (!text) return null;
   return (
-    <figcaption className="border-t border-[#eae8e1] bg-[#fbfaf7] px-3.5 py-2 text-xs leading-relaxed text-[#854d0e]">
+    <figcaption className="border-t border-[var(--border-hairline)] bg-[var(--bg-rail)] px-3.5 py-2 text-xs leading-relaxed text-[var(--draft-ink)]">
       {text}
     </figcaption>
   );

@@ -8,7 +8,6 @@ import {
   NewLocalTopicModal,
 } from './components/workbench/LocalModals';
 import {
-  DEFAULT_THEME,
   applyThemeToDocument,
   readStoredTheme,
   type ThemeId,
@@ -49,12 +48,10 @@ export const App: React.FC = () => {
   } | null>(null);
 
   const workbenchEnabled = Boolean(bundle?.workbench?.enabled);
-  const activeTheme: ThemeId =
-    bundle && !workbenchEnabled ? DEFAULT_THEME : theme;
 
   useEffect(() => {
-    applyThemeToDocument(activeTheme, workbenchEnabled);
-  }, [activeTheme, workbenchEnabled]);
+    applyThemeToDocument(theme, true);
+  }, [theme]);
 
   useEffect(() => {
     if (route.page === 'catalog' && typeof route.q === 'string') {
@@ -188,7 +185,7 @@ export const App: React.FC = () => {
       <AppShell
         bundle={bundle}
         route={route}
-        theme={activeTheme}
+        theme={theme}
         onThemeChange={setTheme}
         navQuery={navQuery}
         onNavQueryChange={setNavQuery}

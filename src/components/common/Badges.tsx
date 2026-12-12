@@ -28,9 +28,9 @@ export const StatusBadge: React.FC<{
           borderColor: 'var(--fail-border)',
         }
       : {
-          color: '#57554e',
-          backgroundColor: '#efeee9',
-          borderColor: '#dcdad1',
+          color: 'var(--ink-secondary)',
+          backgroundColor: 'var(--bg-subtle)',
+          borderColor: 'var(--border-card)',
         };
 
   return (
@@ -47,7 +47,7 @@ export const StatusBadge: React.FC<{
             ? 'var(--pass-ink)'
             : isFail
               ? 'var(--fail-ink)'
-              : '#78756b',
+              : 'var(--ink-muted)',
         }}
       />
       {display}
@@ -61,8 +61,8 @@ export const RankBadge: React.FC<{ rank: number }> = ({ rank }) => {
     <span
       className={`inline-flex h-7 min-w-7 items-center justify-center rounded px-2 font-mono-tabular text-[13px] font-semibold shrink-0 ${
         isFirst
-          ? 'bg-[#141413] text-white'
-          : 'bg-[#efeee9] text-[#45443f] border border-[#dfddd4]'
+          ? 'bg-[var(--accent-primary)] text-[var(--accent-ink)]'
+          : 'bg-[var(--bg-subtle)] text-[var(--ink-secondary)] border border-[var(--border-card)]'
       }`}
       title={`同档同标准内官方名次 #${rank}`}
     >
@@ -138,28 +138,28 @@ export const SubjectIdentityChip: React.FC<{
           style={{ backgroundColor: swatch.solid }}
           aria-hidden="true"
         />
-        <span className="font-semibold text-[15px] text-[#141413] tracking-tight break-words">
+        <span className="font-semibold text-[15px] text-[var(--ink-primary)] tracking-tight break-words">
           {primaryTitle}
         </span>
-        <span className="inline-flex items-center rounded bg-[#f0efe9] border border-[#dedcd3] px-2 py-0.5 text-xs font-medium text-[#45443f]">
+        <span className="inline-flex items-center rounded bg-[var(--bg-subtle)] border border-[var(--border-card)] px-2 py-0.5 text-xs font-medium text-[var(--ink-secondary)]">
           {harnessLabel}
         </span>
         {run.reasoningTier && (
-          <span className="inline-flex items-center rounded bg-[#eff4ff] border border-[#bfdbfe] px-1.5 py-0.5 font-mono-tabular text-xs font-medium text-[#1e3a8a]">
+          <span className="inline-flex items-center rounded bg-[var(--local-bg)] border border-[var(--local-border)] px-1.5 py-0.5 font-mono-tabular text-xs font-medium text-[var(--local-ink)]">
             {reasoningLabel}
           </span>
         )}
         {!run.model && !showSubline && (
-          <span className="text-xs text-[#78756b]">模型未记录</span>
+          <span className="text-xs text-[var(--ink-muted)]">模型未记录</span>
         )}
       </div>
 
       {showSubline && (
-        <div className="pl-4.5 text-xs text-[#66645d] flex items-center gap-1.5 flex-wrap">
+        <div className="pl-4.5 text-xs text-[var(--ink-muted)] flex items-center gap-1.5 flex-wrap">
           <span className="font-mono-tabular">{comboCode}</span>
           {!run.model && (
             <>
-              <span className="text-[#c8c5ba]">·</span>
+              <span className="text-[var(--border-strong)]">·</span>
               <span>模型：{modelLabel}</span>
             </>
           )}
