@@ -1,5 +1,14 @@
 node_modules/
 dist/
-dist-preview/
+build/
+release/
 .preview-work/
 *.tsbuildinfo
+.pb/
+.env*
+/content/
+test-results/
+*.log
+*.local
+kit-*/
+.DS_Store

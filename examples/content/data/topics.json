@@ -1,0 +1,23 @@
+[
+  {
+    "id": "DOC01",
+    "title": "一次版本交接",
+    "summary": "把变更清单改写成可核对的交接记录。",
+    "kind": "plan",
+    "file": "handoff.md",
+    "prompt": "请在 handoff.md 中说明以下变更的影响和验证方法。新版支持在题库按名称过滤，旧版只能按编号过滤。使用二级标题「影响」「验证」。",
+    "gates": ["说明旧版和新版的差别", "给出一个可以实际执行的检查"],
+    "required": ["## 影响", "## 验证"],
+    "rubric": ["是否把已知变化和推测分开", "检查步骤是否可以复现"]
+  },
+  {
+    "id": "DRAFT01",
+    "title": "私有题示例",
+    "summary": "用于验证发布边界，只在工作区显示。",
+    "kind": "data",
+    "file": "result.json",
+    "status": "draft",
+    "prompt": "在 result.json 里保存一个含 name 的 JSON 对象。",
+    "required": ["name"]
+  }
+]

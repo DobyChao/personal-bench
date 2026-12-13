@@ -1,0 +1,169 @@
+.mediaPicker {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.mediaPicker small {
+  line-height: 1.6;
+}
+.mediaThumbs {
+  display: flex;
+  align-items: center;
+  overflow-x: auto;
+  gap: 6px;
+  padding: 2px 0;
+}
+.mediaThumbs div {
+  position: relative;
+  flex: none;
+}
+.mediaThumbs img,
+.mediaThumbs video {
+  display: block;
+  width: 66px;
+  height: 66px;
+  object-fit: contain;
+  border-radius: 6px;
+  background: #252827;
+}
+.mediaThumbs video {
+  width: min(76%, 360px);
+  height: 164px;
+  flex: none;
+}
+.mediaThumbs button {
+  flex: none;
+}
+.mediaThumbs small,
+.mediaSurface span {
+  position: absolute;
+  bottom: 5px;
+  right: 5px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgb(0 0 0 / 65%);
+  color: white;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  pointer-events: none;
+}
+.mediaPlayer {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+.stage > .mediaPlayer {
+  justify-content: space-between;
+}
+.mediaPlayer > .pair,
+.mediaPlayer > .curtain {
+  margin-bottom: 9px;
+}
+.mediaSurface {
+  display: grid;
+  place-items: center;
+  position: relative;
+  overflow: hidden;
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  color: #e2e3dc;
+  background: #1b1e1d;
+}
+.mediaSurface > :is(img, video) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.mediaToolbar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 9px;
+  color: #41443e;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 13px;
+  white-space: nowrap;
+  container-type: inline-size;
+}
+.stage .mediaToolbar {
+  border: none;
+  border-radius: 0;
+}
+.mediaToolbar > span {
+  padding: 0 5px;
+  font-size: 12px;
+}
+.mediaToolbar button {
+  height: 33px;
+  width: 33px;
+  flex: none;
+  border-radius: 7px;
+}
+.mediaToolbar button:last-child {
+  margin-left: auto;
+}
+.mediaToolbar button:hover:enabled {
+  background: var(--sub);
+}
+.mediaPlayer .mediaToolbar input[type='range'] {
+  position: static;
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+  accent-color: var(--orange);
+}
+.mediaToolbar output {
+  font-variant-numeric: tabular-nums;
+}
+@container (max-width: 440px) {
+  .mediaToolbar > span:first-child {
+    display: none;
+  }
+  .mediaToolbar button {
+    width: 28px;
+  }
+  .mediaToolbar output {
+    font-size: 12px;
+  }
+}
+.mediaPlayer.mediaExpanded {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  background: #1b1e1d;
+  z-index: 999;
+}
+.mediaExpanded .mediaToolbar,
+.mediaExpanded .stage,
+.mediaExpanded .curtain {
+  border: none;
+  border-radius: 0;
+}
+.mediaExpanded > :is(.pair, .curtain) {
+  flex: 1;
+  margin: 0;
+  min-height: 0;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 1px;
+}
+.mediaExpanded .pair .stage,
+.mediaExpanded .curtain .stage {
+  min-height: 0;
+  height: 100%;
+}
+.mediaExpanded .curtain .stage.over {
+  height: calc(100% - 32px);
+}

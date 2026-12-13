@@ -1,0 +1,8 @@
+{
+  "profiles": [
+    { "adapter": "reference", "variant": 0 },
+    { "adapter": "reference", "variant": 1 }
+  ],
+  "mode": "matrix",
+  "timeout": 60
+}

@@ -1,0 +1,19 @@
+[
+  {
+    "topicId": "DOC01",
+    "track": "S",
+    "id": "guide",
+    "label": "交接示范",
+    "reference": true,
+    "published": true,
+    "body": "## 影响\n\n旧版只支持编号，新版增加按题名过滤。\n\n## 验证\n\n输入已知课题名，确认匹配的卡片出现。清空后按原编号检索，确认结果一致。\n",
+    "approach": "先描述差异，再给回归步骤。",
+    "reviews": [
+      {
+        "judge": "示例备注",
+        "note": { "text": "此备注仅用于验证隐藏规则", "withheld": true },
+        "withheld": true
+      }
+    ]
+  }
+]
