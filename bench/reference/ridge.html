@@ -1,0 +1,43 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>岭间 · 山脊手册</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#faffdb;background:#102e31;font:15px system-ui}
+main{position:relative;min-height:100vh;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+svg{position:absolute;width:100%;height:100%;inset:0}
+header,footer{position:relative;padding:clamp(22px,5vw,54px)}
+header{display:flex;justify-content:space-between;align-items:center;color:#15393b;font-weight:700;letter-spacing:2px}
+small{font:12px monospace;letter-spacing:2px}
+h1{font-size:clamp(34px,6vw,72px);margin:3px 0 12px;line-height:1.1}
+strong{font-size:24px}nav{display:flex;gap:6px;margin-top:25px}
+button{border-radius:24px;border:1px solid #efefd6a0;padding:10px min(6vw,28px);background:#193b36;color:inherit;font:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#ebff9e;color:#14342c}button:focus-visible{outline:3px solid orange}
+footer{padding-top:90px;background:linear-gradient(transparent,#102e31 64%)}
+</style>
+<main><svg viewBox="0 0 900 560" preserveAspectRatio="xMidYMid slice" aria-label="山脊剪影与路线">
+<rect width="900" height="560" fill="#dcead2"/><circle cx="560" cy="136" r="82" fill="#ff8653"/>
+<path fill="#92bbb1" d="M0 246L144 118 200 166 391 77 556 221 662 141 750 188 900 81V560H0"/>
+<path fill="#447e79" d="M0 177L130 255 254 197 370 240 524 172 645 238 900 117V560H0"/>
+<path fill="#23605b" d="M0 333L205 287 315 301 451 246 560 289 783 215 900 274V560H0"/>
+<path fill="#153e3f" d="M0 242Q200 320 310 360L583 305 721 328 900 263V560H0"/>
+<path id="trail" d="" stroke="#ebff9e" stroke-width="4" stroke-dasharray="7 6" fill="none"/>
+<circle id="peak" r="8" fill="#f74727" stroke="#fff" stroke-width="4"/>
+</svg>
+<header>岭 间 <small>RIDGE / FIELD GUIDE</small></header>
+<footer><small id="step"></small><div id="detail"></div><nav aria-label="路线"><button data-route="pine">松谷</button><button data-route="cloud">云脊</button><button data-route="snow">雪峰</button></nav></footer>
+</main><script>
+const paths = [
+ [4.2,180,'M414 359L449 324 427 293 451 246',451,246],
+ [8.6,640,'M394 357L458 301 482 239 453 209 524 172',524,172],
+ [12.4,1080,'M457 350L417 253 439 220 379 188 360 133 391 77',391,77]
+]
+const buttons=document.querySelectorAll('button')
+buttons.forEach((b,i)=>b.onclick=()=>{
+ const [km,m,d,x,y]=paths[i]
+ buttons.forEach(n=>n.setAttribute('aria-pressed',n===b))
+ document.querySelector('#step').textContent='TRAIL 0'+(i+1)+' / 03'
+ document.querySelector('#detail').innerHTML='<h1>'+b.textContent+'</h1>全程 <strong>'+km+' km</strong>　爬升 <strong>'+m+' m</strong>'
+ document.querySelector('#trail').setAttribute('d',d)
+ document.querySelector('#peak').setAttribute('cx',x)
+ document.querySelector('#peak').setAttribute('cy',y)
+})
+buttons[0].click()
+</script></html>

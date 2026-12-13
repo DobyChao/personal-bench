@@ -1,0 +1,258 @@
+{
+  "643c3235e5bc2e78892ced0d6d15875ffc4911afcc76f0964cd775cd94c8fb3a": {
+    "checks": [
+      {
+        "label": "1440px · 页面有可见内容",
+        "pass": true
+      },
+      {
+        "label": "1440px · 默认路线、切换与里程",
+        "pass": true
+      },
+      {
+        "label": "1440px · 唯一选中与键盘焦点",
+        "pass": true
+      },
+      {
+        "label": "1440px · 风景图形或插画",
+        "pass": true
+      },
+      {
+        "label": "1440px · 无横向溢出",
+        "pass": true
+      },
+      {
+        "label": "1440px · 无控制台错误",
+        "pass": true
+      },
+      {
+        "label": "390px · 页面有可见内容",
+        "pass": true
+      },
+      {
+        "label": "390px · 默认路线、切换与里程",
+        "pass": true
+      },
+      {
+        "label": "390px · 唯一选中与键盘焦点",
+        "pass": true
+      },
+      {
+        "label": "390px · 风景图形或插画",
+        "pass": true
+      },
+      {
+        "label": "390px · 无横向溢出",
+        "pass": true
+      },
+      {
+        "label": "390px · 无控制台错误",
+        "pass": true
+      }
+    ]
+  },
+  "e9413ab54c62e3a30f580740e1cf586faf76f0da56845841c5b30ebd4c471fce": {
+    "checks": [
+      {
+        "label": "1440px · 页面有可见内容",
+        "pass": true
+      },
+      {
+        "label": "1440px · 默认路线、切换与里程",
+        "pass": true
+      },
+      {
+        "label": "1440px · 唯一选中与键盘焦点",
+        "pass": true
+      },
+      {
+        "label": "1440px · 风景图形或插画",
+        "pass": true
+      },
+      {
+        "label": "1440px · 无横向溢出",
+        "pass": true
+      },
+      {
+        "label": "1440px · 无控制台错误",
+        "pass": true
+      },
+      {
+        "label": "390px · 页面有可见内容",
+        "pass": true
+      },
+      {
+        "label": "390px · 默认路线、切换与里程",
+        "pass": true
+      },
+      {
+        "label": "390px · 唯一选中与键盘焦点",
+        "pass": true
+      },
+      {
+        "label": "390px · 风景图形或插画",
+        "pass": true
+      },
+      {
+        "label": "390px · 无横向溢出",
+        "pass": true
+      },
+      {
+        "label": "390px · 无控制台错误",
+        "pass": true
+      }
+    ]
+  },
+  "b607542a24bb6aff44afef88747990d78edf3cdc71ba6988289eb02bbd232bbf": {
+    "checks": [
+      {
+        "label": "1440px · 页面有可见内容",
+        "pass": true
+      },
+      {
+        "label": "1440px · 三张唱片资料与初始排序",
+        "pass": true
+      },
+      {
+        "label": "1440px · 作者检索与排序联动",
+        "pass": true
+      },
+      {
+        "label": "1440px · 标题检索",
+        "pass": true
+      },
+      {
+        "label": "1440px · 无结果提示与重置",
+        "pass": true
+      },
+      {
+        "label": "1440px · 无横向溢出",
+        "pass": true
+      },
+      {
+        "label": "1440px · 无控制台错误",
+        "pass": true
+      },
+      {
+        "label": "390px · 页面有可见内容",
+        "pass": true
+      },
+      {
+        "label": "390px · 三张唱片资料与初始排序",
+        "pass": true
+      },
+      {
+        "label": "390px · 作者检索与排序联动",
+        "pass": true
+      },
+      {
+        "label": "390px · 标题检索",
+        "pass": true
+      },
+      {
+        "label": "390px · 无结果提示与重置",
+        "pass": true
+      },
+      {
+        "label": "390px · 无横向溢出",
+        "pass": true
+      },
+      {
+        "label": "390px · 无控制台错误",
+        "pass": true
+      }
+    ]
+  },
+  "54bba13715351bef1b610e619a1c28dcff361e957a99eb3a6d1628204d6fa277": {
+    "checks": [
+      {
+        "label": "7 组边界用例 · 时间和路径",
+        "pass": true
+      },
+      {
+        "label": "48 组固定种子路网 · 穷举对照",
+        "pass": true
+      },
+      {
+        "label": "全部输入保持不变",
+        "pass": true
+      }
+    ]
+  },
+  "f4dafdfd6a9cfb577fb0a17437ff6cb521e9ee73596ad21d4cfa00f232fcc0f5": {
+    "checks": [
+      {
+        "label": "7 组边界用例 · 时间和路径",
+        "pass": true
+      },
+      {
+        "label": "48 组固定种子路网 · 穷举对照",
+        "pass": true
+      },
+      {
+        "label": "全部输入保持不变",
+        "pass": true
+      }
+    ]
+  },
+  "e0d03402a608adc7cc865e34198f0001907fd31b5ebcec4bb4bf649c87daca85": {
+    "checks": [
+      {
+        "label": "创建、重放、同 ID 冲突",
+        "pass": true
+      },
+      {
+        "label": "重叠、相邻和跨房间请求",
+        "pass": true
+      },
+      {
+        "label": "非法请求和未知路由",
+        "pass": true
+      },
+      {
+        "label": "持久化状态与列表排序",
+        "pass": true
+      }
+    ]
+  },
+  "ac7c9aafa3f38346cd265e10197db7e206016a0a424635f41b15b80ff4bd8c88": {
+    "checks": [
+      {
+        "label": "报告字段完整，没有额外字段",
+        "pass": true
+      },
+      {
+        "label": "UTC+8 四日净额与笔数",
+        "pass": true
+      },
+      {
+        "label": "期末余额 413 分",
+        "pass": true
+      },
+      {
+        "label": "拒绝事件 c、e，按发生顺序",
+        "pass": true
+      }
+    ]
+  },
+  "1014ad8241ce0073f2f81dadb3dbeb21434ffcb0d02fa7fe7b12bd4b6c8d7f31": {
+    "checks": [
+      {
+        "label": "四个非空章节",
+        "pass": true
+      },
+      {
+        "label": "时间与事件引用逐条匹配",
+        "pass": true
+      },
+      {
+        "label": "10:07、首窗 8% 与回滚关键词",
+        "pass": true
+      },
+      {
+        "label": "两条以上完整交接项",
+        "pass": true
+      }
+    ]
+  }
+}

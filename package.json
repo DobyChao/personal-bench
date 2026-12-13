@@ -1,20 +1,30 @@
 {
   "name": "personal-bench",
-  "version": "0.2.0",
+  "productName": "PersonalBench",
+  "version": "1.0.0",
   "private": true,
-  "description": "PersonalBench — 以自拟课题评测 AI 模型 + harness 组合的静态前端原型",
+  "description": "PersonalBench · Bring Your Own Task — local evaluation studio and static work gallery",
   "type": "module",
+  "main": "desktop/main.mjs",
+  "engines": {
+    "node": ">=22.16"
+  },
   "scripts": {
     "dev": "vite",
-    "studio": "vite",
-    "build": "tsc -b && vite build",
-    "build:preview": "tsc -b && vite build --mode draft-preview",
+    "studio": "pnpm build:desktop && electron .",
+    "build": "pnpm typecheck && node scripts/build.mjs site",
+    "build:desktop": "pnpm typecheck && node scripts/build.mjs desktop",
+    "package": "pnpm build:desktop && node scripts/package.mjs",
     "preview": "vite preview --port 4318",
-    "preview:draft": "pnpm run build:preview && vite preview --outDir dist-preview --port 4317",
     "pb": "node scripts/pb.mjs",
-    "validate": "node scripts/pb-validate.mjs",
-    "changelog:add": "node scripts/append-changelog.mjs",
-    "typecheck": "tsc -b"
+    "validate": "node scripts/pb.mjs validate",
+    "typecheck": "tsc -b",
+    "test": "node --test tests/*.test.mjs",
+    "test:ui": "node tests/ui.mjs",
+    "test:privacy": "node tests/privacy.mjs",
+    "test:probes": "electron tests/probes.mjs",
+    "evidence": "electron tests/probes.mjs --record",
+    "check": "pnpm typecheck && pnpm test && pnpm test:probes && pnpm test:privacy"
   },
   "dependencies": {
     "lucide-react": "^0.475.0",
@@ -22,13 +32,14 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "^4.0.9",
     "@types/node": "^22.13.5",
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",
     "@vitejs/plugin-react": "^4.3.4",
+    "electron": "44.7.2",
     "playwright-core": "^1.65.1",
-    "tailwindcss": "^4.0.9",
+    "prettier": "3.6.2",
+    "resedit": "2.0.3",
     "typescript": "~5.7.3",
     "vite": "^6.2.0"
   }

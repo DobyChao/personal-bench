@@ -1,0 +1,29 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>野外笔记</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6efdf;color:#393d29;font:16px system-ui;padding:5vw}
+header{display:flex;align-items:center;justify-content:space-between;font-weight:900;letter-spacing:.12em;padding-bottom:16px;border-bottom:2px solid}
+section{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:center}
+h1{font-size:48px;margin:20px 0 10px}button{width:100%;padding:14px 15px;border:none;border-top:1px solid #393d29;background:none;text-align:left;font:bold 17px system-ui;cursor:pointer;color:inherit}
+button span{float:right}button[aria-pressed=true]{background:#cc4826;color:white}
+svg{width:100%}p{line-height:1.8}small{font:13px monospace}
+@media(max-width:560px){section{display:flex;flex-direction:column-reverse;gap:0}article{width:100%}svg{height:175px}}
+</style><header>野外笔记 <small>ALPINE / 03</small></header>
+<section><article><div id="detail"></div>
+<button data-route="pine">01　松谷 <span>↗</span></button>
+<button data-route="cloud">02　云脊 <span>↗</span></button>
+<button data-route="snow">03　雪峰 <span>↗</span></button></article>
+<svg viewBox="0 0 340 340" aria-label="等高线图"><g id="rings" fill="none" stroke="#606840"></g>
+<path id="trace" fill="none" stroke="#d64a23" stroke-width="5" stroke-linecap="round"/></svg></section>
+<script>
+const rings = document.getElementById('rings')
+for(let i=0;i<24;i++) rings.innerHTML+='<ellipse cx="'+(165+19*Math.sin(i/5))+'" cy="'+(165+i)+'" rx="'+(10+i*5)+'" ry="'+(10+i*6)+'" transform="rotate(-28 170 170)"/>'
+const data=[['松谷',4.2,180,'M55 240L86 196 128 238'],['云脊',8.6,640,'M55 240L124 221 150 234 236 191 210 93'],['雪峰',12.4,1080,'M55 240L90 136 147 118 180 140 151 152 165 165']]
+const routes=document.querySelectorAll('button')
+routes.forEach((btn,i)=>btn.onclick=()=>{
+ routes.forEach(b=>b.setAttribute('aria-pressed',b===btn))
+ const [title,km,climb,path]=data[i]
+ document.querySelector('#trace').setAttribute('d',path)
+ document.querySelector('#detail').innerHTML='<h1>'+title+'</h1><p>距离 '+km+' km　累计爬升 '+climb+' m</p>'
+})
+routes[0].click()
+</script></html>

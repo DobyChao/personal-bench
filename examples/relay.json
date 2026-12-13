@@ -1,0 +1,8 @@
+{
+  "profiles": [
+    { "adapter": "codex" },
+    { "adapter": "claude" }
+  ],
+  "mode": "relay",
+  "timeout": 420
+}

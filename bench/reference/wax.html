@@ -1,0 +1,29 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Sleeve</title>
+<style>
+*{box-sizing:border-box}body{padding:5vw;margin:0;background:#f9f6ee;color:#201f1e;font:15px system-ui}
+h1{font:bold clamp(48px,8vw,96px)/1 Arial;letter-spacing:-.08em;margin:8px 0 22px}
+nav{display:flex;gap:8px;padding:15px 0;border-top:2px solid}
+input,select,button{background:none;padding:10px;border:1px solid;border-radius:4px;font:inherit;min-width:0}
+input{flex:1}button{background:#222;color:#fff;cursor:pointer}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:18px}
+article div{aspect-ratio:1;display:grid;place-items:center;font:bold 28px Arial;letter-spacing:-2px;color:white;margin-bottom:12px}
+article div:before{content:'';width:60%;aspect-ratio:1;border-radius:50%;background:repeating-radial-gradient(#171618 0 3px,#323232 3px 4px);box-shadow:5px 8px 10px #0002}
+article:nth-child(n) span{position:absolute;background:#f8efde;color:#191919;padding:6px 12px;transform:rotate(-12deg)}
+article b{display:block;font-size:22px}
+</style>
+<small>独立音乐档案　/　VINYL STORE</small><h1>Sleeve.</h1>
+<nav><input id="search" placeholder="搜索唱片、艺人" aria-label="搜索"><select id="order" aria-label="年份"><option value="desc">最新</option><option value="asc">最早</option></select><button id="reset">重置</button></nav>
+<main></main><p id="empty" hidden>没有匹配的唱片，试试其他关键词。</p>
+<script>
+const albums=[['Drift','Mori',2021,'#8093ce'],['Ember','Aya',2018,'#fd5637'],['Tide','Mori',2024,'#207f69']]
+const search=document.querySelector('#search'),order=document.querySelector('#order')
+function show(){
+ const filtered=albums.filter(([name,artist])=>(name+' '+artist).toLowerCase().includes(search.value.toLowerCase().trim()))
+ filtered.sort((a,b)=>(order.value==='asc'?1:-1)*(a[2]-b[2]))
+ document.querySelector('main').innerHTML=filtered.map(([title,artist,year,color])=>'<article data-album="'+title+'"><div style="background:'+color+'"><span>'+title+'</span></div><b>'+title+'</b>'+artist+' · '+year+'</article>').join('')
+ document.querySelector('#empty').hidden=!!filtered.length
+}
+search.oninput=order.onchange=show
+document.querySelector('#reset').onclick=()=>{search.value='';order.value='desc';show()}
+show()
+</script></html>
