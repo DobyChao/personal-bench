@@ -472,6 +472,7 @@ function personalBenchDataPlugin(
   const previewArtifactsDir = path.resolve(contentDir, 'data', 'preview-artifacts');
   const contentDataDir = path.resolve(contentDir, 'data');
   const localPaths = resolveLocalWorkspacePaths(contentDir);
+  let resolvedOutDir = path.resolve(rootDir, outDirName);
 
   const attachMiddleware = (middlewares: ViteDevServer['middlewares']) => {
     if (enableWorkbench) {
@@ -518,6 +519,9 @@ function personalBenchDataPlugin(
 
   return {
     name: 'personal-bench-data-bridge',
+    configResolved(config) {
+      resolvedOutDir = path.resolve(rootDir, config.build.outDir);
+    },
     configureServer(server) {
       assertContentDir(contentDir);
       attachMiddleware(server.middlewares);
@@ -544,7 +548,7 @@ function personalBenchDataPlugin(
     closeBundle() {
       if (!isBuild) return;
       assertContentDir(contentDir);
-      const targetOutDir = path.resolve(rootDir, outDirName);
+      const targetOutDir = resolvedOutDir;
       if (!fs.existsSync(targetOutDir)) return;
 
       const outDataDir = path.join(targetOutDir, 'data');
@@ -586,6 +590,7 @@ export default defineConfig(({ command, mode }) => {
     build: {
       outDir: outDirName,
       emptyOutDir: true,
+      sourcemap: false,
     },
     plugins: [
       react(),

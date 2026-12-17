@@ -3,8 +3,8 @@
  * PersonalBench 一体化本地评测流水线 CLI：
  *   pnpm pb doctor
  *   pnpm pb kit    <topicId> [trackId]
- *   pnpm pb run    <topicId> [trackId] [--matrix <file>] [--combos a,b] [--concurrency 2] [--timeout 300] [--dry-run] [--inherit-env]
- *                  （受试子进程默认用这台机器的系统默认环境；--inherit-env 才继承当前终端的环境，来源记入 meta.json）
+ *   pnpm pb run    <topicId> [trackId] [--matrix <file>] [--combos a,b] [--relay] [--concurrency 2] [--timeout 300] [--dry-run] [--inherit-env]
+ *                  （受试子进程默认用这台机器的系统默认环境；--inherit-env 才继承当前终端的环境，来源记入 meta.json；--relay 将选定组合串行接力）
  *   pnpm pb ingest <topicId> [trackId] [--skip-screenshots] [--replace]
  */
 import crypto from 'node:crypto';
@@ -12,12 +12,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import {
-  resolveAgyBinary,
-  resolveCursorAgentBinary,
-  runComboWithAdapter,
-} from './lib/adapters.mjs';
+import { detectAdapterBinaries, runComboWithAdapter } from './lib/adapters.mjs';
 import { baselineEnv } from './lib/env.mjs';
+import { writeJsonAtomic } from './lib/io.mjs';
+import { cleanPngFile } from './lib/png-clean.mjs';
+import { runRelayStages } from './lib/relay.mjs';
 import { findBrowserExecutable, probeAndScreenshotHtml } from './lib/screenshot.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -156,18 +155,20 @@ function defaultMatrixConfig() {
 }
 
 function cmdDoctor(paths) {
-  const agyBin = resolveAgyBinary();
-  const cursorBin = resolveCursorAgentBinary();
+  const bins = detectAdapterBinaries();
   const browserBin = findBrowserExecutable();
 
   console.log('PersonalBench 本地流水线自检 (doctor)\n');
   console.log(`- 内容仓路径 : ${paths.contentDir} ${fs.existsSync(paths.contentDir) ? '[OK]' : '[MISSING]'}`);
-  console.log(`- agy CLI    : ${agyBin ?? '未找到'}`);
+  console.log(`- agy CLI    : ${bins.agy ?? '未找到'}`);
   console.log(
     `- Cursor CLI : ${
-      cursorBin ?? "未安装独立终端 CLI（可执行 irm 'https://cursor.com/install?win32=true' | iex 安装）"
+      bins.cursor ?? "未安装独立终端 CLI（可执行 irm 'https://cursor.com/install?win32=true' | iex 安装）"
     }`
   );
+  console.log(`- Claude CLI : ${bins.claude ?? '未找到'}`);
+  console.log(`- Codex CLI  : ${bins.codex ?? '未找到'}`);
+  console.log(`- Ollama CLI : ${bins.ollama ?? '未找到'}`);
   console.log(`- 无头浏览器 : ${browserBin ?? '未找到 Chromium / Edge'}`);
   try {
     const { env, source } = baselineEnv();
@@ -268,6 +269,25 @@ async function cmdRun(paths, topicId, trackIdArg) {
   const timeoutSec = Math.max(30, Number(getFlagValue('--timeout')) || 420);
   const dryRun = hasFlag('--dry-run');
   const inheritEnv = hasFlag('--inherit-env');
+  const relayFlag = hasFlag('--relay');
+
+  if (relayFlag) {
+    if (combos.length < 2) {
+      throw new Error('--relay 串行接力模式至少需要选择 2 个组合（如 --combos a,b --relay）。');
+    }
+    const relayId = `relay-${combos.map((c) => c.id).join('--')}`.slice(0, 48);
+    combos = [
+      {
+        id: relayId,
+        combo: combos.map((c) => c.combo || c.id).join(' → '),
+        adapter: 'relay',
+        stages: combos.map((c, i) => ({
+          ...c,
+          role: i === 0 ? '初稿' : `复核 ${i}`,
+        })),
+      },
+    ];
+  }
 
   console.log(`\n开始代跑 ${topic.id}-${track.id}（共 ${combos.length} 组 · 并发 ${concurrency} · 超时 ${timeoutSec}s）`);
   console.log(
@@ -281,15 +301,15 @@ async function cmdRun(paths, topicId, trackIdArg) {
 
   // agy CLI 共享本机对话服务锁，多个 agy 子进程并行容易互相卡住，强制串行队列；其他 CLI 可并发
   let agyChain = Promise.resolve();
-  const runWithAdapterLock = (combo, workDir, logHooks) => {
+  const runWithAdapterLock = (combo, workDir, extra) => {
     if (String(combo.adapter || 'agy').toLowerCase() === 'agy') {
       const next = agyChain.then(() =>
-        runComboWithAdapter({ combo, workDir, timeoutSec, inheritEnv, ...logHooks })
+        runComboWithAdapter({ combo, workDir, timeoutSec, inheritEnv, ...extra })
       );
       agyChain = next.catch(() => {});
       return next;
     }
-    return runComboWithAdapter({ combo, workDir, timeoutSec, inheritEnv, ...logHooks });
+    return runComboWithAdapter({ combo, workDir, timeoutSec, inheritEnv, ...extra });
   };
 
   const results = [];
@@ -302,9 +322,16 @@ async function cmdRun(paths, topicId, trackIdArg) {
       const combo = combos[idx];
       const runDir = path.join(runRoot, combo.id);
       const workDir = path.join(runDir, 'work');
+      const relayStages = Array.isArray(combo.stages) ? combo.stages : null;
 
       if (dryRun) {
-        console.log(`  [DRY-RUN] ${combo.id} (${combo.adapter} / ${combo.model ?? 'default'}) -> ${workDir}`);
+        if (relayStages) {
+          console.log(
+            `  [DRY-RUN] ${combo.id} (relay ${relayStages.length} 阶段：${relayStages.map((s) => `${s.adapter}/${s.model ?? 'default'}`).join(' → ')}) -> ${workDir}`
+          );
+        } else {
+          console.log(`  [DRY-RUN] ${combo.id} (${combo.adapter} / ${combo.model ?? 'default'}) -> ${workDir}`);
+        }
         results[idx] = { id: combo.id, status: 'dry-run', durationSeconds: 0 };
         continue;
       }
@@ -316,14 +343,25 @@ async function cmdRun(paths, topicId, trackIdArg) {
       fs.writeFileSync(stderrPath, '', 'utf-8');
       console.log(`  ▶ 启动 [${combo.id}] (${combo.combo}) ...`);
 
-      const out = await runWithAdapterLock(combo, workDir, {
-        onStdout: (chunk) => fs.appendFileSync(stdoutPath, chunk, 'utf-8'),
-        onStderr: (chunk) => fs.appendFileSync(stderrPath, chunk, 'utf-8'),
-      });
+      const out = relayStages
+        ? await runRelayStages({
+            combo,
+            stages: relayStages,
+            runDir,
+            workDir,
+            runStageFn: (stageCombo, stageWorkDir, extra) =>
+              runWithAdapterLock(stageCombo, stageWorkDir, extra),
+            onStdout: (chunk) => fs.appendFileSync(stdoutPath, chunk, 'utf-8'),
+            onStderr: (chunk) => fs.appendFileSync(stderrPath, chunk, 'utf-8'),
+          })
+        : await runWithAdapterLock(combo, workDir, {
+            onStdout: (chunk) => fs.appendFileSync(stdoutPath, chunk, 'utf-8'),
+            onStderr: (chunk) => fs.appendFileSync(stderrPath, chunk, 'utf-8'),
+          });
       const { stdout = '', stderr = '', ...meta } = out;
       fs.writeFileSync(stdoutPath, stdout, 'utf-8');
       fs.writeFileSync(stderrPath, stderr, 'utf-8');
-      fs.writeFileSync(path.join(runDir, 'meta.json'), JSON.stringify(meta, null, 2), 'utf-8');
+      writeJsonAtomic(path.join(runDir, 'meta.json'), meta);
 
       const tag =
         meta.status === 'success'
@@ -380,6 +418,21 @@ function findDeliverable(workDir) {
   return { kind: 'none' };
 }
 
+function sanitizePngsInDir(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      sanitizePngsInDir(full);
+    } else if (entry.isFile() && /\.png$/i.test(entry.name)) {
+      try {
+        cleanPngFile(full);
+      } catch (err) {
+        console.warn(`  ⚠ PNG 元数据清洗跳过（${entry.name}）：${err instanceof Error ? err.message : String(err)}`);
+      }
+    }
+  }
+}
+
 function copyDeliverableClean(srcDir, destDir) {
   fs.rmSync(destDir, { recursive: true, force: true });
   ensureDir(destDir);
@@ -388,6 +441,7 @@ function copyDeliverableClean(srcDir, destDir) {
     if (skipNames.has(entry.name)) continue;
     fs.cpSync(path.join(srcDir, entry.name), path.join(destDir, entry.name), { recursive: true });
   }
+  sanitizePngsInDir(destDir);
 }
 
 async function cmdIngest(paths, topicId, trackIdArg) {
@@ -567,7 +621,10 @@ async function cmdIngest(paths, topicId, trackIdArg) {
       p0FailedItems,
       failureTags: prev?.failureTags ?? [],
       displayOnly: {
-        costUsd: prev?.displayOnly?.costUsd ?? null,
+        costUsd:
+          typeof meta.costUsd === 'number'
+            ? meta.costUsd
+            : (prev?.displayOnly?.costUsd ?? null),
         timeImpl,
         userRounds: pipelineDriven ? 1 : (prev?.displayOnly?.userRounds ?? null),
         ...(agentTurns !== null ? { agentTurns } : {}),
@@ -579,7 +636,11 @@ async function cmdIngest(paths, topicId, trackIdArg) {
       ...(prev?.approach ? { approach: prev.approach } : {}),
       ...(prev?.approachSummary ? { approachSummary: prev.approachSummary } : {}),
       ...(prev?.tradeoffs ? { tradeoffs: prev.tradeoffs } : {}),
-      ...(prev?.pipeline ? { pipeline: prev.pipeline } : {}),
+      ...(Array.isArray(meta.pipeline) && meta.pipeline.length > 0
+        ? { pipeline: meta.pipeline }
+        : prev?.pipeline
+          ? { pipeline: prev.pipeline }
+          : {}),
     });
   }
 
@@ -610,7 +671,7 @@ async function cmdIngest(paths, topicId, trackIdArg) {
     runs: ingestedRuns,
   };
 
-  fs.writeFileSync(releaseFile, JSON.stringify(releaseObj, null, 2), 'utf-8');
+  writeJsonAtomic(releaseFile, releaseObj);
   console.log(`\n✓ 已写入结果文件：${releaseFile}（共 ${ingestedRuns.length} 组）`);
 
   const val = spawnSync(
@@ -637,8 +698,8 @@ async function main() {
         '用法：',
         '  node scripts/pb.mjs doctor',
         '  node scripts/pb.mjs kit    <topicId> [trackId]',
-        '  node scripts/pb.mjs run    <topicId> [trackId] [--combos a,b] [--concurrency 2] [--timeout 300] [--dry-run] [--inherit-env]',
-        '                              受试子进程默认用系统默认环境；--inherit-env 才继承当前终端环境',
+        '  node scripts/pb.mjs run    <topicId> [trackId] [--combos a,b] [--relay] [--concurrency 2] [--timeout 300] [--dry-run] [--inherit-env]',
+        '                              受试子进程默认用系统默认环境；--inherit-env 才继承当前终端环境；--relay 将选中组合串行接力',
         '  node scripts/pb.mjs ingest <topicId> [trackId] [--skip-screenshots] [--replace]',
       ].join('\n')
     );

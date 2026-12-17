@@ -1,17 +1,16 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { AppShell, type TopicAddonAction } from './components/layout/AppShell';
-import {
-  AgentPromptModal,
-  CompareAddonModal,
-  ExportPublicModal,
-  LocalRunAddonModal,
-  NewLocalTopicModal,
-} from './components/workbench/LocalModals';
+import { CompareAddonModal } from './components/compare/CompareAddonModal';
 import {
   applyThemeToDocument,
   readStoredTheme,
   type ThemeId,
 } from './config/themes';
+
+// 仅在本地 Studio 开发模式下按需加载工作台弹窗，公开静态构建期完全裁剪，零本地路径与工作台文案残留
+const WorkbenchModalsHost = import.meta.env.DEV
+  ? React.lazy(() => import('./components/workbench/WorkbenchModalsHost'))
+  : null;
 import { deleteLocalTopic, loadContentBundle } from './data/contentProvider';
 import { useHashRouter } from './hooks/useHashRouter';
 import { CatalogPage } from './pages/CatalogPage';
@@ -253,39 +252,26 @@ export const App: React.FC = () => {
         )}
       </AppShell>
 
-      {/* 原位融入的本地轻弹窗（仅本地工作台模式挂载） */}
-      {workbenchEnabled && (
-        <>
-          <NewLocalTopicModal
-            open={newTopicOpen}
+      {/* 原位融入的本地轻弹窗（仅本地工作台模式挂载，公开构建期已完全裁除） */}
+      {WorkbenchModalsHost && workbenchEnabled && (
+        <Suspense fallback={null}>
+          <WorkbenchModalsHost
             bundle={bundle}
-            onClose={() => setNewTopicOpen(false)}
-            onSaved={async (topicId) => {
+            newTopicOpen={newTopicOpen}
+            onCloseNewTopic={() => setNewTopicOpen(false)}
+            onTopicSaved={async (topicId) => {
               await reloadBundle();
               navigate({ page: 'topic', topicId, tab: 'guide' });
             }}
+            exportOpen={exportOpen}
+            onCloseExport={() => setExportOpen(false)}
+            localRunTarget={localRunTarget}
+            runTopicObj={runTopicObj}
+            onCloseLocalRun={() => setLocalRunTarget(null)}
+            agentPromptTarget={agentPromptTarget}
+            onCloseAgentPrompt={() => setAgentPromptTarget(null)}
           />
-          <ExportPublicModal
-            open={exportOpen}
-            bundle={bundle}
-            onClose={() => setExportOpen(false)}
-          />
-          <LocalRunAddonModal
-            open={Boolean(localRunTarget)}
-            topic={runTopicObj}
-            trackId={localRunTarget?.trackId ?? 'S'}
-            onClose={() => setLocalRunTarget(null)}
-          />
-          {agentPromptTarget && (
-            <AgentPromptModal
-              open
-              bundle={bundle}
-              topicId={agentPromptTarget.topicId}
-              trackId={agentPromptTarget.trackId}
-              onClose={() => setAgentPromptTarget(null)}
-            />
-          )}
-        </>
+        </Suspense>
       )}
 
       {/* 盲测 PK / 拉帘对比 Add-on 纯净浮层（Web & Desktop 通用） */}

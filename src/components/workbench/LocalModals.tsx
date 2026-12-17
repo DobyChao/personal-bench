@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   CheckCircle2,
@@ -13,7 +13,6 @@ import {
   Sparkles,
   Square,
   Upload,
-  X,
 } from 'lucide-react';
 import {
   exportPublicBundle,
@@ -21,89 +20,16 @@ import {
   type ExportPublicResult,
 } from '../../data/contentProvider';
 import {
-  getRankedRuns,
   getReleaseForTrack,
-  resolveActiveScoringSet,
   resolveTrack,
 } from '../../data/selectors';
-import {
-  DIALOG_LIGHT_DISMISS_ATTR,
-  useModalDialog,
-} from '../../hooks/useModalDialog';
 import {
   buildCreateTopicPrompt,
   buildTopicAgentPromptPacks,
   type AgentPromptStage,
 } from '../../utils/agentPrompts';
 import type { ContentBundle, Topic } from '../../types/content';
-import { CompareWorkbench } from '../compare/CompareWorkbench';
-
-const MODAL_MAX_WIDTH: Record<string, string> = {
-  'max-w-xl': '36rem',
-  'max-w-2xl': '42rem',
-  'max-w-3xl': '48rem',
-  'max-w-6xl': '72rem',
-};
-
-const ModalFrame: React.FC<{
-  open: boolean;
-  title: string;
-  subtitle?: string;
-  maxWidthClass?: string;
-  onClose: () => void;
-  children: React.ReactNode;
-}> = ({ open, title, subtitle, maxWidthClass = 'max-w-2xl', onClose, children }) => {
-  const dialogRef = useModalDialog(open, onClose);
-  const titleId = useId();
-  const maxWidth = MODAL_MAX_WIDTH[maxWidthClass] ?? '42rem';
-
-  return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby={titleId}
-      className="pb-native-dialog pb-dialog-center"
-      style={{ '--pb-dialog-max': maxWidth } as React.CSSProperties}
-      {...DIALOG_LIGHT_DISMISS_ATTR}
-    >
-      {open && (
-        <div className="pb-modal-card pb-card w-full max-h-[90dvh] flex flex-col overflow-hidden">
-          <div
-            className="px-5 py-3.5 flex items-center justify-between gap-3 shrink-0"
-            style={{
-              backgroundColor: 'var(--bg-rail)',
-              borderBottom: '1px solid var(--border-hairline)',
-            }}
-          >
-            <div className="min-w-0">
-              <h1
-                id={titleId}
-                className="text-base font-bold truncate"
-                style={{ color: 'var(--ink-primary)' }}
-              >
-                {title}
-              </h1>
-              {subtitle && (
-                <p className="text-xs truncate mt-0.5" style={{ color: 'var(--ink-muted)' }}>
-                  {subtitle}
-                </p>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="关闭弹窗"
-              className="pb-btn-secondary p-1.5 cursor-pointer shrink-0"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-
-          <div className="flex-1 overflow-y-auto p-5">{children}</div>
-        </div>
-      )}
-    </dialog>
-  );
-};
+import { ModalFrame } from '../common/ModalFrame';
 
 /* =========================================================================
    1. New / Import Local Topic Modal (M1 Real FileSystem Write)
@@ -895,85 +821,7 @@ export const LocalRunAddonModal: React.FC<{
 };
 
 /* =========================================================================
-   4. Compare Add-on Overlay (Blind PK / Curtain Slider — Clean Overlay)
-   ========================================================================= */
-
-export const CompareAddonModal: React.FC<{
-  open: boolean;
-  bundle: ContentBundle;
-  topicId: string;
-  trackId: string;
-  mode: 'blind' | 'curtain';
-  onClose: () => void;
-  onInspectRun: (topicId: string, trackId: string, runId: string) => void;
-}> = ({ open, bundle, topicId, trackId, mode, onClose, onInspectRun }) => {
-  const topic = useMemo(
-    () => bundle.topics.find((t) => t.id === topicId) ?? bundle.topics[0],
-    [bundle.topics, topicId]
-  );
-  const track = useMemo(
-    () => (topic ? resolveTrack(topic, trackId, bundle.releases) : undefined),
-    [topic, trackId, bundle.releases]
-  );
-  const release = useMemo(
-    () => (topic && track ? getReleaseForTrack(bundle, topic.id, track.id) : undefined),
-    [bundle, topic, track]
-  );
-  const { activeSet } = useMemo(() => resolveActiveScoringSet(release), [release]);
-  const ranked = useMemo(
-    () => (release ? getRankedRuns(release, activeSet?.id) : []),
-    [release, activeSet?.id]
-  );
-
-  const [pairIds, setPairIds] = useState<[string, string]>(() => [
-    ranked[0]?.run.id ?? '',
-    ranked[1]?.run.id ?? '',
-  ]);
-
-  useEffect(() => {
-    if (ranked.length >= 2) {
-      setPairIds([ranked[0].run.id, ranked[1].run.id]);
-    }
-  }, [topicId, trackId, open]);
-
-  if (!open || !topic || !track || !release || ranked.length < 2) return null;
-
-  const runA = ranked.find((r) => r.run.id === pairIds[0])?.run ?? ranked[0].run;
-  const runB =
-    ranked.find((r) => r.run.id === pairIds[1] && r.run.id !== runA.id)?.run ??
-    ranked.find((r) => r.run.id !== runA.id)?.run ??
-    ranked[1].run;
-
-  return (
-    <ModalFrame
-      open={open}
-      title={mode === 'blind' ? `工具箱 · 盲测 PK (${topic.id}-${track.id})` : `工具箱 · 作品对比 (${topic.id}-${track.id})`}
-      subtitle="独立沉浸画布，用完即关，不打扰主展厅浏览"
-      maxWidthClass="max-w-6xl"
-      onClose={onClose}
-    >
-      <CompareWorkbench
-        key={`${topic.id}-${track.id}-${mode}`}
-        topic={topic}
-        track={track}
-        release={release}
-        activeSet={activeSet}
-        runA={runA}
-        runB={runB}
-        initialBlind={mode === 'blind'}
-        initialViewMode={mode === 'curtain' ? 'curtain' : 'side-by-side'}
-        onChangePair={(a, b) => setPairIds([a, b])}
-        onInspectRun={(run) => {
-          onClose();
-          onInspectRun(topic.id, track.id, run.id);
-        }}
-      />
-    </ModalFrame>
-  );
-};
-
-/* =========================================================================
-   5. Agent Prompts & Skill Kit Modal (Copy-ready Prompts for Any Agent)
+   4. Agent Prompts & Skill Kit Modal (Copy-ready Prompts for Any Agent)
    ========================================================================= */
 
 export const AgentPromptModal: React.FC<{

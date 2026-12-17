@@ -6,11 +6,13 @@
  *   node scripts/pb-validate.mjs                          校验 local-workspace 下所有课题与结果
  *   node scripts/pb-validate.mjs --file <path>            校验单个课题或结果 JSON 文件
  *   node scripts/pb-validate.mjs --check-export <path>    审计公开构建/脱敏导出 content.json 是否零泄露
+ *   node scripts/pb-validate.mjs --check-dist <dir>       逐文件扫描公开构建产物目录是否零泄露、无 sourcemap
  *   node scripts/pb-validate.mjs --content-dir <dir>      指定内容仓路径（默认 CONTENT_DIR 或 ../personal-bench-content）
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { auditDirectoryForLeaks, scanTextForPrivateLeaks } from './lib/io.mjs';
 import { validateBlueprintSvg } from './lib/svg-sanitize.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -398,6 +400,9 @@ function checkExportFile(exportPath) {
       addError(fullPath, `公开导出包命中禁止泄露关键字：${forbidden}`);
     }
   }
+  for (const hit of scanTextForPrivateLeaks(raw)) {
+    addError(fullPath, hit);
+  }
   if (Array.isArray(parsed.topics)) {
     for (const t of parsed.topics) {
       if (t.source !== undefined || t.isDemo !== undefined || t.inPublishWhitelist !== undefined) {
@@ -410,9 +415,34 @@ function checkExportFile(exportPath) {
   );
 }
 
+function checkDistDir(distDir) {
+  const fullDir = path.resolve(process.cwd(), distDir);
+  if (!fs.existsSync(fullDir)) {
+    addError(fullDir, '公开构建目录不存在');
+    return;
+  }
+  const contentJson = path.join(fullDir, 'data', 'content.json');
+  if (!fs.existsSync(contentJson)) {
+    addError(fullDir, '缺少 data/content.json');
+  } else {
+    checkExportFile(contentJson);
+  }
+  const { filesScanned, hits } = auditDirectoryForLeaks(fullDir, {
+    extraForbidden: ['/live-demo/', '/local-artifacts/', 'DEMO-C01', 'DEMO-S01'],
+    forbidSourceMaps: true,
+  });
+  for (const hit of hits) {
+    addError(fullDir, hit);
+  }
+  console.log(`产物逐文件审计：${fullDir}（共扫描 ${filesScanned} 个文件）`);
+}
+
 function main() {
+  const checkDistArg = argValue('--check-dist');
   const checkExportArg = argValue('--check-export');
-  if (checkExportArg) {
+  if (checkDistArg) {
+    checkDistDir(checkDistArg);
+  } else if (checkExportArg) {
     checkExportFile(checkExportArg);
   } else {
     const publicTopics = loadPublicTopics();

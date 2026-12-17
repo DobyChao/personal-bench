@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
+import { cleanPngFile } from './png-clean.mjs';
 
 const MIME_MAP = {
   '.html': 'text/html; charset=utf-8',
@@ -160,6 +161,7 @@ export async function probeAndScreenshotHtml({
       Math.max(0, Math.round(document.documentElement.scrollWidth - window.innerWidth))
     );
     await pageDesktop.screenshot({ path: outDesktopPath, fullPage: false });
+    cleanPngFile(outDesktopPath);
     await ctxDesktop.close();
 
     // 2. Mobile 390x844
@@ -182,6 +184,7 @@ export async function probeAndScreenshotHtml({
       Math.max(0, Math.round(document.documentElement.scrollWidth - window.innerWidth))
     );
     await pageMobile.screenshot({ path: outMobilePath, fullPage: false });
+    cleanPngFile(outMobilePath);
     await ctxMobile.close();
   } finally {
     await browser.close();

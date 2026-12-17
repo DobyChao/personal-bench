@@ -8,7 +8,7 @@
 
 本仓库是**公开镜像仓**，只包含站点界面代码（React 19 + TypeScript 5.7 + Vite 6 + Tailwind CSS v4，纯静态产物，无后端）以及通用 Agent Skill 套件（`skills/pb-*/SKILL.md` 与校验脚本 `scripts/pb-validate.mjs`）。课题内容、评分标准与评测数据由维护者私有管理，构建时按发布白名单注入产物——因此：
 
-- clone 本仓库后执行 `pnpm run build` 会因缺少数据源而直接报错，这是**预期行为**；
+- 直接执行 `pnpm run build` 在缺少外部内容仓时会报错（防止误发布空站）；如需本地验证构建与隐私测试，可使用内置最小示例仓：`CONTENT_DIR=examples/content pnpm run build` 与 `pnpm run check`；
 - 站点内容以线上部署产物为准，未公开的课题不出现在任何公开产物中。
 
 ## 站点特性

@@ -860,6 +860,7 @@ export const CompareWorkbench: React.FC<CompareWorkbenchProps> = ({
               }
               leftColor={isMasked ? 'var(--ink-primary)' : swatchLeft.solid}
               rightColor={isMasked ? 'var(--ink-secondary)' : swatchRight.solid}
+              labelColor={isMasked ? 'var(--accent-ink)' : '#ffffff'}
               footnote={
                 leftImg.hasSampleData || rightImg.hasSampleData
                   ? '注：截图内数字为受试时的虚构示例数据'

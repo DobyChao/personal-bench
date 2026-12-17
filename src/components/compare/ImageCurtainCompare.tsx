@@ -8,6 +8,8 @@ interface ImageCurtainCompareProps {
   rightLabel: string;
   leftColor: string;
   rightColor: string;
+  /** 角标文字色。盲测底色会跟主题走，须由调用方传入能压住底色的颜色。 */
+  labelColor?: string;
   footnote?: string;
 }
 
@@ -22,6 +24,7 @@ export const ImageCurtainCompare: React.FC<ImageCurtainCompareProps> = ({
   rightLabel,
   leftColor,
   rightColor,
+  labelColor = '#ffffff',
   footnote,
 }) => {
   const [position, setPosition] = useState(50);
@@ -106,14 +109,14 @@ export const ImageCurtainCompare: React.FC<ImageCurtainCompareProps> = ({
         {showLabels && (
           <>
             <span
-              className="pointer-events-none absolute left-2.5 bottom-2.5 rounded px-2 py-0.5 text-[11px] font-semibold text-white/95 shadow-sm max-w-[44%] truncate backdrop-blur-[2px]"
-              style={{ backgroundColor: leftColor }}
+              className="pointer-events-none absolute left-2.5 bottom-2.5 rounded px-2 py-0.5 text-[11px] font-semibold shadow-sm max-w-[44%] truncate"
+              style={{ backgroundColor: leftColor, color: labelColor }}
             >
               左 · {leftLabel}
             </span>
             <span
-              className="pointer-events-none absolute right-2.5 bottom-2.5 rounded px-2 py-0.5 text-[11px] font-semibold text-white/95 shadow-sm max-w-[44%] truncate backdrop-blur-[2px]"
-              style={{ backgroundColor: rightColor }}
+              className="pointer-events-none absolute right-2.5 bottom-2.5 rounded px-2 py-0.5 text-[11px] font-semibold shadow-sm max-w-[44%] truncate"
+              style={{ backgroundColor: rightColor, color: labelColor }}
             >
               右 · {rightLabel}
             </span>
